@@ -9,6 +9,7 @@
 *.pdf binary
 *.woff binary
 *.woff2 binary
+*.pptx binary
 
 # Shell scripts run on Linux servers: always LF
 *.sh text eol=lf
