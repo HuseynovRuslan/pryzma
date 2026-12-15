@@ -10,7 +10,7 @@ import { PageError, PageLoading } from '../components/PageState'
 import { PhaseStatus } from '../components/Status'
 import { ReviewStatus } from '../components/voting/VotingReview'
 import { campaignFor } from '../content/campaigns'
-import { competitionExtras, type CompetitionTemplate, type CompetitionDownload } from '../content/competitionExtras'
+import { competitionExtras, type CompetitionTemplate } from '../content/competitionExtras'
 import { entrySteps } from '../content/steps'
 import { accentVars } from '../lib/accent'
 import { track } from '../lib/analytics'
@@ -145,27 +145,16 @@ function JudgingCriteria({ text }: { text: string }) {
   )
 }
 
-/** The files a participant starts from, as buttons that download them. */
-function Downloads({ items }: { items: CompetitionDownload[] }) {
-  return (
-    <ul role="list" className="downloads">
-      {items.map((d, i) => (
-        <li key={d.href}>
-          <a className={`btn${i === 0 ? ' btn--primary' : ''}`} href={d.href} download>
-            {d.label}
-          </a>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/** The template every participant fills in: how it works, the files, and its pages in their order. */
-function Template({ template, downloads }: { template: CompetitionTemplate; downloads: CompetitionDownload[] }) {
+/** The template every participant fills in: how it works, the file to download, and its pages in their order. */
+function Template({ template }: { template: CompetitionTemplate }) {
   return (
     <div className="template">
       <Paragraphs text={template.intro} />
-      {downloads.length > 0 && <Downloads items={downloads} />}
+      <p>
+        <a className="btn btn--primary" href={template.file.href} download>
+          {template.file.label}
+        </a>
+      </p>
       <div className="template__pages">
         <h3 className="template__pages-title">Şablonun səhifələri</h3>
         <ol role="list" className="template__list">
@@ -259,7 +248,7 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
   const extra = competitionExtras(c.slug)
   const steps = extra?.steps ?? entrySteps
   const reassurance = campaign?.reassurance ?? extra?.reassurance ?? []
-  const downloads = extra?.downloads ?? []
+  const templateFile = extra?.template?.file
 
   // Once per competition — StrictMode's second run in development finds the ref already set.
   const viewed = useRef<string>(null)
@@ -440,8 +429,8 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
                   >
                     {cta}
                   </button>
-                  {downloads.length > 0 && (
-                    <a className="btn btn--lg comp__cta-alt" href={downloads[0].href} download>
+                  {templateFile && (
+                    <a className="btn btn--lg comp__cta-alt" href={templateFile.href} download>
                       Şablonu yüklə
                     </a>
                   )}
@@ -595,7 +584,7 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
 
             {extra?.template && (
               <Block id="template" title="Şablon">
-                <Template template={extra.template} downloads={downloads} />
+                <Template template={extra.template} />
               </Block>
             )}
 
@@ -607,9 +596,17 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
                 </Block>
               )}
 
-              {c.rules && (
+              {(c.rules || extra?.conditions) && (
                 <Block id="rules" title="Qaydalar" folded={phone}>
-                  <Paragraphs text={c.rules} />
+                  {c.rules && <Paragraphs text={c.rules} />}
+                  {extra?.conditions && (
+                    <p className="conditions">
+                      <span className="conditions__note">Müsabiqənin bütün şərtləri bir sənəddə:</span>
+                      <a className="btn" href={extra.conditions.href} download>
+                        {extra.conditions.label}
+                      </a>
+                    </p>
+                  )}
                 </Block>
               )}
 

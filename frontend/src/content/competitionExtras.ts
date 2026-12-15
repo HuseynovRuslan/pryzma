@@ -21,6 +21,8 @@ export interface CompetitionDownload {
 export interface CompetitionTemplate {
   /** Paragraphs, separated by an empty line. */
   intro: string
+  /** The file a participant downloads and fills in; also offered beside the main button. */
+  file: CompetitionDownload
   /** The template's pages, in their order. */
   pages: string[]
 }
@@ -30,9 +32,9 @@ export interface CompetitionExtras {
   steps?: CompetitionStep[]
   /** Short lines under the main button. Each must be true of the competition's published rules. */
   reassurance?: string[]
-  /** The first download is also offered beside the main button. */
-  downloads?: CompetitionDownload[]
   template?: CompetitionTemplate
+  /** The competition's full conditions as one document, offered at the end of its rules. */
+  conditions?: CompetitionDownload
   /** The line above the closing button, in place of the one written for nominations. */
   finalText?: string
   /** Extra lines in the side panel, under the deadline and the number of entries. */
@@ -56,14 +58,11 @@ const extras: Record<string, CompetitionExtras> = {
       },
     ],
     reassurance: ['Pulsuz iştirak', 'Peşəkar olmaq şərt deyil', 'Hazır şablonla işləyirsiniz'],
-    downloads: [
-      { label: 'Şablonu yüklə · PPTX', href: '/files/bildircin/Bildircin_brendbook_sablonu.pptx' },
-      { label: 'Şərtlər · PDF', href: '/files/bildircin/Bildircin_brendbook_musabiqesi.pdf' },
-    ],
     template: {
       intro:
         'Şablon 18 səhifədir, 16:9 ölçüsündədir. Səhifələrin sayını, sırasını və başlıqlarını dəyişmək olmaz: siz yalnız boş sahələri doldurursunuz.\n\n' +
         '8–17-ci səhifələrdə boş məhsullar var, loqonu onların üstünə qoyursunuz.',
+      file: { label: 'Şablonu yüklə · PPTX', href: '/files/bildircin/Bildircin_brendbook_sablonu.pptx' },
       pages: [
         'Üz qabığı',
         'Brend ideyası',
@@ -85,6 +84,7 @@ const extras: Record<string, CompetitionExtras> = {
         'Mənbələr',
       ],
     },
+    conditions: { label: 'Şərtlər və qaydalar · PDF', href: '/files/bildircin/Bildircin_brendbook_musabiqesi.pdf' },
     finalText: 'Brendbook PDF-ini, loqonu və üz qabığını yükləyin. Göndərdikdən sonra istinad nömrəsi alırsınız.',
     panelFacts: [
       { label: 'Komanda', value: 'ən çox 3 nəfər' },

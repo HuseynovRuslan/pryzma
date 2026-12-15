@@ -98,15 +98,21 @@ describe('a competition with its own extras ("Bildirçin")', () => {
     ])
 
     const template = screen.getByRole('region', { name: 'Şablon' })
-    expect(within(template).getByRole('link', { name: 'Şablonu yüklə · PPTX' })).toBeInTheDocument()
-    expect(within(template).getByRole('link', { name: 'Şərtlər · PDF' })).toHaveAttribute(
+    expect(within(template).getByRole('link', { name: 'Şablonu yüklə · PPTX' })).toHaveAttribute(
       'href',
-      '/files/bildircin/Bildircin_brendbook_musabiqesi.pdf',
+      '/files/bildircin/Bildircin_brendbook_sablonu.pptx',
     )
+    expect(within(template).queryByRole('link', { name: /PDF/ })).toBeNull()
     const pages = within(template).getAllByRole('listitem').filter((li) => li.classList.contains('template__page'))
     expect(pages).toHaveLength(18)
     expect(pages[0]).toHaveTextContent('Üz qabığı')
     expect(pages[17]).toHaveTextContent('Mənbələr')
+
+    const rules = screen.getByRole('region', { name: 'Qaydalar' })
+    expect(within(rules).getByText('Şablonun səhifə sayını, sırasını və başlıqlarını dəyişməyin.')).toBeInTheDocument()
+    const conditions = within(rules).getByRole('link', { name: 'Şərtlər və qaydalar · PDF' })
+    expect(conditions).toHaveAttribute('href', '/files/bildircin/Bildircin_brendbook_musabiqesi.pdf')
+    expect(conditions).toHaveAttribute('download')
 
     const judging = screen.getByRole('region', { name: 'Qiymətləndirmə meyarları' })
     const rows = within(within(judging).getByRole('table')).getAllByRole('row').slice(1)
@@ -149,6 +155,7 @@ describe('every other competition', () => {
     expect(within(steps).getByRole('heading', { name: 'İdeyanı hazırla' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Şablon' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Şablonu yüklə' })).toBeNull()
+    expect(screen.queryByRole('link', { name: /PDF/ })).toBeNull()
     expect(screen.queryByText('Pulsuz iştirak')).toBeNull()
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.getByText(/Nominasiyanı seçin/)).toBeInTheDocument()

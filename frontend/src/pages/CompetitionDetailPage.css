@@ -830,10 +830,17 @@
   gap: var(--s-6);
 }
 
-.downloads {
+/* Under the rules: the whole of the conditions as one document to download. */
+.conditions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--s-3);
+  margin-top: var(--s-5);
+}
+
+.conditions__note {
+  color: var(--ink-2);
 }
 
 .template__pages-title {
