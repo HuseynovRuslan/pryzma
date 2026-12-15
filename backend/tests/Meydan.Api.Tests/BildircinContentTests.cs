@@ -69,9 +69,8 @@ public sealed class BildircinContentTests : IDisposable
         Assert.Equal("“Bildirçin” brendbook müsabiqəsi", competition.GetProperty("title").GetString());
         Assert.Equal(1, competition.GetProperty("maxSubmissionsPerUser").GetInt32());
         Assert.Equal(JsonValueKind.Null, competition.GetProperty("resultsAnnouncedOn").ValueKind);
-        Assert.Equal(
-            new DateTimeOffset(2026, 12, 31, 19, 59, 0, TimeSpan.Zero),
-            competition.GetProperty("endDate").GetDateTimeOffset());
+        // The deadline is the organiser's to enter in the admin panel.
+        Assert.Equal(JsonValueKind.Null, competition.GetProperty("endDate").ValueKind);
         Assert.Contains("1-ci yer — 500 AZN + Sertifikat", competition.GetProperty("prize").GetString());
 
         var id = competition.GetProperty("id").GetInt32();

@@ -96,9 +96,6 @@ internal static class BildircinCompetitionContent
     /// <summary>Entries open on 15 December 2026, Baku time.</summary>
     public static readonly DateTimeOffset StartDate = new(2026, 12, 15, 0, 0, 0, TimeSpan.FromHours(4));
 
-    /// <summary>The last minute of 31 December 2026, Baku time.</summary>
-    public static readonly DateTimeOffset EndDate = new(2026, 12, 31, 23, 59, 0, TimeSpan.FromHours(4));
-
     public const string IdeaHelp = "Brend nəyi ifadə edir? Loqonun, rənglərin və şriftlərin ideyasını qısa izah edin.";
 
     public const string ColorsHelp = "Brendbookdakı rənglərin HEX kodları, ən çox 5 rəng. Məsələn: #C0392B, #F6E7CF";

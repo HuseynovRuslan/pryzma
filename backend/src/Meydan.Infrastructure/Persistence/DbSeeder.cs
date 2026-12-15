@@ -383,7 +383,9 @@ public sealed class DbSeeder(
             UsageTerms = BildircinCompetitionContent.UsageTerms,
             Prize = BildircinCompetitionContent.Prize,
             StartDate = BildircinCompetitionContent.StartDate,
-            EndDate = BildircinCompetitionContent.EndDate,
+            // The organiser enters the deadline in the admin panel (Son təqdim tarixi) before publishing; the
+            // page shows the date only once it is set, and no text repeats it.
+            EndDate = null,
             // Not decided yet: the row stays off the page until an admin sets it.
             ResultsAnnouncedOn = null,
             MaxSubmissionsPerUser = 1,
