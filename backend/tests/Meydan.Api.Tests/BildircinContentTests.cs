@@ -95,4 +95,59 @@ public sealed class BildircinContentTests : IDisposable
         }
         Assert.Contains("Brendbook: PDF, 18 səhifə, ən çox 10 MB.", competition.GetProperty("requirements").GetString());
     }
+
+    /// <summary>
+    /// The organiser's one «Dərc et»: the admin page publishes the competition and, its checks passed, the draft
+    /// project with it. From then on the public finds it everywhere and a participant can send a whole entry.
+    /// </summary>
+    [Fact]
+    public async Task One_publish_opens_it_for_entries()
+    {
+        var admin = await AdminAsync();
+        var competitionId = (await Json(await admin.GetAsync("/api/admin/competitions")))
+            .EnumerateArray().Single(c => c.GetProperty("slug").GetString() == Bildircin).GetProperty("id").GetInt32();
+
+        var published = await Json(await admin.PutAsJsonAsync($"/api/admin/competitions/{competitionId}/status", new { status = "Published" }));
+        Assert.Equal("Draft", published.GetProperty("projectStatus").GetString());
+        await Json(await admin.PutAsJsonAsync($"/api/admin/projects/{published.GetProperty("projectId").GetInt32()}/status", new { status = "Published" }));
+
+        var anonymous = _factory.CreateClient();
+        var page = await Json(await anonymous.GetAsync($"/api/competitions/{Bildircin}"));
+        // It opened on 15.12.2026 and has no deadline until the organiser enters one.
+        Assert.True(page.GetProperty("isAcceptingSubmissions").GetBoolean());
+        Assert.Equal("Brend dizaynı", page.GetProperty("project").GetProperty("name").GetString());
+        var competitions = await Json(await anonymous.GetAsync("/api/competitions"));
+        Assert.Contains(Bildircin, competitions.EnumerateArray().Select(c => c.GetProperty("slug").GetString()));
+        var projects = await Json(await anonymous.GetAsync("/api/projects"));
+        Assert.Contains(Project, projects.EnumerateArray().Select(p => p.GetProperty("slug").GetString()));
+
+        var participant = _factory.CreateClient();
+        participant.UseToken(await participant.RegisterAsync("bildircin@example.com"));
+        var draft = await Json(await participant.PostAsJsonAsync("/api/submissions", new { competitionSlug = Bildircin, categorySlug = (string?)null }));
+        var id = draft.GetProperty("id").GetInt32();
+        await Json(await participant.PutAsJsonAsync($"/api/submissions/{id}", new
+        {
+            answers = new { title = "Bildirçin", idea = "Sakit, isti, yerli.", colors = "#A04A1C, #F4EDE4", fonts = "Poppins" },
+        }));
+        (string Key, string Name, string Type, byte[] Bytes)[] files =
+        [
+            ("brandbook", "brendbook.pdf", "application/pdf", TestImages.PdfWithPages(2)),
+            ("logo", "loqo.png", "image/png", TestImages.Png()),
+            ("cover", "uz.jpg", "image/jpeg", TestImages.Jpeg()),
+        ];
+        foreach (var (key, name, type, bytes) in files)
+        {
+            var form = new MultipartFormDataContent { { new StringContent(key), "fieldKey" } };
+            var file = new ByteArrayContent(bytes);
+            file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(type);
+            form.Add(file, "file", name);
+            Assert.Equal(HttpStatusCode.Created, (await participant.PostAsync($"/api/submissions/{id}/files", form)).StatusCode);
+        }
+        var sent = await Json(await participant.PostAsync($"/api/submissions/{id}/submit", null));
+        Assert.False(string.IsNullOrEmpty(sent.GetProperty("referenceNumber").GetString()));
+
+        // One work per participant (a team sends one entry).
+        var second = await participant.PostAsJsonAsync("/api/submissions", new { competitionSlug = Bildircin, categorySlug = (string?)null });
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+    }
 }

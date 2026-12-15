@@ -124,12 +124,28 @@ function CompetitionEditor({ initial, projects }: { initial: AdminCompetition | 
   const changeStatus = async (status: CompetitionStatus) => {
     if (!competition) return
     setMessage(undefined)
+    let changed: AdminCompetition
     try {
-      setCompetition(await adminApi.competitionStatus(competition.id, status))
+      changed = await adminApi.competitionStatus(competition.id, status)
+      setCompetition(changed)
       setAuditKey((k) => k + 1)
     } catch (err) {
       const { message: text, lists } = readErrors(err, 'Status dəyişmədi.')
       setMessage({ tone: 'error', text: lists.status ? 'Dərc etmək hələ mümkün deyil:' : text, list: lists.status })
+      return
+    }
+    // A competition is on the site only once its project is. Publishing one whose project is still a draft
+    // publishes the project as well — after the competition has passed its own checks — so a single «Dərc et»
+    // opens it. The server keeps the two separate; an archived project is never brought back this way.
+    if (status === 'Published' && changed.projectStatus === 'Draft') {
+      try {
+        await adminApi.projectStatus(changed.projectId, 'Published')
+        setCompetition(await adminApi.competition(changed.id))
+        setAuditKey((k) => k + 1)
+      } catch (err) {
+        const { message: text } = readErrors(err, 'Layihə dərc olunmadı.')
+        setMessage({ tone: 'error', text: `Müsabiqə dərc olundu, amma layihə yox: ${text} Layihəni öz səhifəsindən dərc edin.` })
+      }
     }
   }
 
@@ -443,9 +459,20 @@ function StatusPanel({ competition: c, onChange }: { competition: AdminCompetiti
       {c.status === 'Published' && c.projectStatus !== 'Published' && (
         <Notice tone="warn">Layihə dərc olunmayıb — müsabiqə saytda görünməyəcək.</Notice>
       )}
+      {c.status !== 'Published' && c.projectStatus === 'Draft' && (
+        <p className="a-muted">«{c.projectName}» layihəsi hələ qaralamadır: «Dərc et» onu da dərc edəcək.</p>
+      )}
+      {!c.endDate && (c.status === 'Draft' || c.status === 'Published') && (
+        <p className="a-muted">Son təqdim tarixi yazılmayıb: qəbul siz bağlayana qədər açıq qalacaq.</p>
+      )}
       <div className="a-actions">
         {c.status !== 'Published' && (
-          <ConfirmButton label="Dərc et" confirmLabel="Bəli, dərc et" tone="primary" onConfirm={() => onChange('Published')} />
+          <ConfirmButton
+            label="Dərc et"
+            confirmLabel={c.projectStatus === 'Draft' ? 'Bəli, layihə ilə birlikdə dərc et' : 'Bəli, dərc et'}
+            tone="primary"
+            onConfirm={() => onChange('Published')}
+          />
         )}
         {c.status === 'Published' && (
           <ConfirmButton label="Qəbulu bağla" confirmLabel="Bəli, bağla" onConfirm={() => onChange('Closed')} />
