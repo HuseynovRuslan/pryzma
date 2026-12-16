@@ -57,7 +57,9 @@ public sealed record CompetitionSummaryDto(
     ProjectRefDto Project,
     bool ResultsPublished,
     /// <summary>Where the public vote stands, so a card can offer it without asking a second endpoint.</summary>
-    VotingState Voting);
+    VotingState Voting,
+    /// <summary>An admin took it off the home page: the lead, the badge and the winners there leave it out.</summary>
+    bool HiddenFromHome);
 
 public sealed record CategoryDto(int Id, string Slug, string Name, string? Description, string? Image);
 

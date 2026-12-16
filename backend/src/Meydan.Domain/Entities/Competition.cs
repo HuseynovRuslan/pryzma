@@ -49,6 +49,12 @@ public class Competition : IAuditable
     public int SortOrder { get; set; }
     /// <summary>Created by the demo seeder (`seed-demo`); removed by `remove-demo`. Never shown publicly as such.</summary>
     public bool IsDemo { get; set; }
+    /// <summary>
+    /// Taken off the home page by an admin, so the page leads only with what is being run now (the owner,
+    /// 16 December 2026). Nothing else changes: its own page, works and results stay on the site, and its winners
+    /// can still be published there later. The home page, its lead and the navbar badge just stop speaking for it.
+    /// </summary>
+    public bool HiddenFromHome { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 

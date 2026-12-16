@@ -27,7 +27,7 @@ export function FeaturedCompetitionProvider({ children }: { children: ReactNode 
         const chosen = pickFeaturedList(all)
         if (!live) return
         setList(chosen)
-        setPublished(all.filter((c) => c.resultsPublished).map((c) => c.slug))
+        setPublished(all.filter((c) => c.resultsPublished && !c.hiddenFromHome).map((c) => c.slug))
         const found = await Promise.all(
           chosen
             .filter((c) => c.voting !== 'NotConfigured')

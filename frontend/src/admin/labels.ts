@@ -58,6 +58,8 @@ export const auditActionLabel: Record<string, string> = {
   CategoriesReordered: 'Kateqoriyaların sırası dəyişdi',
   FieldsReordered: 'Sahələrin sırası dəyişdi',
   StatusChanged: 'Status dəyişdi',
+  HiddenFromHome: 'Ana səhifədən götürüldü',
+  ShownOnHome: 'Ana səhifəyə qaytarıldı',
   NoteAdded: 'Qeyd əlavə olundu',
   WinnerSelected: 'Qalib seçildi',
   WinnerChanged: 'Qalib dəyişdirildi',

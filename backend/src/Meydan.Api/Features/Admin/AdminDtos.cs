@@ -8,6 +8,9 @@ public sealed record Paged<T>(IReadOnlyList<T> Items, int Total, int Page, int P
 
 public sealed record StatusRequest<T>(T Status) where T : struct, Enum;
 
+/// <summary>Takes a competition off the home page (true) or puts it back (false).</summary>
+public sealed record HomeVisibilityRequest(bool Hidden);
+
 // ---- Projects ----------------------------------------------------------------------------------
 
 /// <summary>Content of a project. Status and cover have their own endpoints so each change is deliberate and audited.</summary>
@@ -112,7 +115,8 @@ public sealed record AdminCompetitionDto(
     int? MaxSubmissionsPerUser, int SortOrder, int CategoryCount, int ActiveCategoryCount, int FieldCount,
     int SubmissionCount, int DraftCount, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt,
     ResultState ResultState, bool IsDemo,
-    DateTimeOffset? VotingStartsAt, DateTimeOffset? VotingEndsAt, VotingState VotingState)
+    DateTimeOffset? VotingStartsAt, DateTimeOffset? VotingEndsAt, VotingState VotingState,
+    bool HiddenFromHome)
 {
     /// <summary>Deleting is only possible before anyone has started a submission.</summary>
     public bool CanDelete => SubmissionCount == 0 && DraftCount == 0;

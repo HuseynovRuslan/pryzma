@@ -27,8 +27,9 @@ export interface Featured {
   /** False until the calls have settled, so nothing flashes a stage it is about to change. */
   ready: boolean
   /**
-   * The slugs of the competitions whose results are public, in the API's order — read off the same list, so the
-   * home page knows whether there are winners to show without asking anything more on an ordinary day.
+   * The slugs of the competitions whose results are public and that are still on the home page, in the API's
+   * order — read off the same list, so the home page knows whether there are winners to show without asking
+   * anything more on an ordinary day.
    */
   published: readonly string[]
 }
@@ -60,7 +61,8 @@ export const MAX_FEATURED = 4
  * a deadline, which is exactly when people come to look.
  *
  * A competition whose result is out has finished and is not led with, in any band. Nor is one that has not
- * opened yet.
+ * opened yet, nor one an admin took off the home page (the owner, 16 December 2026: the old ones leave the front
+ * page while their winners are still to be published).
  *
  * Order within a band is the order the API gave, which is the admin's own.
  */
@@ -72,7 +74,7 @@ export function pickFeaturedList(list: CompetitionSummary[]): CompetitionSummary
     (c) => c.phase === 'Closed' && c.voting === 'NotConfigured',
     (c) => c.voting === 'Closed',
   ]
-  const live = list.filter((c) => !c.resultsPublished)
+  const live = list.filter((c) => !c.resultsPublished && !c.hiddenFromHome)
   const chosen: CompetitionSummary[] = []
   for (const inBand of bands)
     for (const c of live)

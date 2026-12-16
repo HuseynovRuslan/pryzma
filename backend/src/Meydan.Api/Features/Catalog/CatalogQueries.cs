@@ -113,7 +113,8 @@ public sealed class CatalogQueries(MeydanDbContext db, TimeProvider clock)
     public async Task<HomeDto> GetHomeAsync(CancellationToken ct)
     {
         var projects = await GetProjectsAsync(ct);
-        var competitions = await GetCompetitionsAsync(null, ct);
+        // What an admin took off the home page stays on /competitions, but is not offered here.
+        var competitions = (await GetCompetitionsAsync(null, ct)).Where(c => !c.HiddenFromHome).ToList();
         return new HomeDto(projects,
             competitions.Where(c => c.Phase == CompetitionPhase.Open).ToList(),
             competitions.Where(c => c.Voting == VotingState.Open).ToList());
@@ -124,5 +125,5 @@ public sealed class CatalogQueries(MeydanDbContext db, TimeProvider clock)
         new(c.Id, c.Slug, c.Title, c.ShortDescription, c.CoverImage, c.Status, CompetitionPhases.Of(c, now),
             c.StartDate, c.EndDate, !string.IsNullOrWhiteSpace(c.Prize), c.HasCategories, c.CategoryLabel,
             c.HasCategories ? categoryCount : 0, project,
-            CompetitionPhases.AreResultsPublic(c, resultsPublishedAt, now), c.VotingStateAt(now));
+            CompetitionPhases.AreResultsPublic(c, resultsPublishedAt, now), c.VotingStateAt(now), c.HiddenFromHome);
 }
