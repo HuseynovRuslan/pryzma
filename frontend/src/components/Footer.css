@@ -1,6 +1,11 @@
+/* Ink, with the prism's spectrum as a thin edge on top and a faint glow of it in the far corner. */
 .site-footer {
   margin-top: var(--section-gap);
-  background: var(--ink);
+  background:
+    var(--spectrum) top / 100% 3px no-repeat,
+    radial-gradient(70% 90% at 100% 0%, rgb(122 77 255 / 16%), transparent 62%),
+    radial-gradient(50% 70% at 0% 100%, rgb(244 122 32 / 9%), transparent 60%),
+    var(--ink);
   color: var(--paper);
   padding-block: var(--s-8) max(var(--s-6), env(safe-area-inset-bottom));
 }
@@ -42,8 +47,15 @@
   font-weight: 500;
 }
 
+.site-footer__nav a {
+  color: #dfe5e3;
+  transition: color var(--t-fast);
+}
+
 .site-footer__nav a:hover {
+  color: var(--paper);
   text-decoration: underline;
+  text-decoration-color: var(--saffron);
 }
 
 .site-footer__legal {

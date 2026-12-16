@@ -360,6 +360,8 @@
 .wcard__visual {
   aspect-ratio: 1;
   border: 2px solid var(--ink);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .wcard__text {
@@ -547,7 +549,8 @@
   align-items: end;
   padding-top: var(--s-4);
   padding-bottom: var(--s-5);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--spectrum) left bottom / clamp(56px, 8vw, 96px) 3px no-repeat;
 }
 
 @media (min-width: 768px) {
@@ -656,6 +659,7 @@
 /* A winner: the same size as everyone, a heavier ink frame and the "Qalib" plate. */
 .gcard--winner .gcard__visual {
   border: 2px solid var(--ink);
+  border-radius: var(--radius-md);
 }
 
 .gallery__more {

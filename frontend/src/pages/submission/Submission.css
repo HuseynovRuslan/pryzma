@@ -93,7 +93,8 @@
   gap: var(--s-5);
   padding-top: var(--s-5);
   padding-bottom: var(--s-6);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--spectrum) left bottom / clamp(56px, 8vw, 96px) 3px no-repeat;
 }
 
 .sub__head h1 {
@@ -484,6 +485,7 @@
   margin: 0;
   padding: var(--s-5);
   border: 2px solid var(--ink);
+  border-radius: var(--radius-lg);
   background: var(--paper-raised);
 }
 

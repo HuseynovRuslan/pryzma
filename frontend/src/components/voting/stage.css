@@ -21,25 +21,25 @@
 .vwork,
 .vdlg {
   --st-canvas: #f7f7f5;
-  --st-card: #ffffff;
+  --st-card: var(--surface);
   --st-subtle: #f1f2ee;
-  --st-structural: #e2e5dd;
-  --st-hairline: #eaece6;
-  --st-muted: #64748b;
-  --st-terracotta: #c26d45;
-  --st-peach: #ffdbcd;
-  --st-on-peach: #76330f;
-  --st-radius: 8px;
-  --st-radius-sm: 4px;
-  --st-shadow: 0 1px 3px rgb(14 31 35 / 4%);
-  --st-shadow-lift: 0 8px 24px -4px rgb(14 31 35 / 6%);
+  --st-structural: var(--border-soft);
+  --st-hairline: var(--hairline);
+  --st-muted: #5d6a78;
+  --st-terracotta: var(--terracotta);
+  --st-peach: var(--peach);
+  --st-on-peach: var(--on-peach);
+  --st-radius: var(--radius-lg);
+  --st-radius-sm: 10px;
+  --st-shadow: var(--shadow-sm);
+  --st-shadow-lift: var(--shadow-lg);
 }
 
 .stage {
   background: var(--st-card);
   border: 1px solid var(--st-structural);
-  border-radius: var(--st-radius);
-  box-shadow: var(--st-shadow);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
   overflow: hidden;
 }
 
@@ -52,14 +52,18 @@
 
 /* ---- the bar across the top ---- */
 
+/* The prism's spectrum runs along the top edge of the bar: the one place the hero wears the logo's colours. */
 .stage__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
+  background-image: var(--spectrum);
+  background-size: 100% 3px;
+  background-repeat: no-repeat;
   padding: var(--s-3) var(--s-4);
-  background: var(--st-subtle);
+  background-color: var(--st-subtle);
   border-bottom: 1px solid var(--st-hairline);
 }
 
@@ -68,7 +72,7 @@
   align-items: center;
   gap: 8px;
   padding: 4px 12px;
-  border-radius: var(--st-radius-sm);
+  border-radius: var(--radius-pill);
   background: var(--st-peach);
   color: var(--st-on-peach);
   font-size: 12px;
@@ -140,10 +144,11 @@
 .stage__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.25rem);
-  line-height: 1.16;
-  letter-spacing: -0.02em;
-  font-weight: 700;
+  font-size: clamp(1.9rem, 1.1rem + 2.6vw, 3rem);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  font-weight: 780;
+  font-stretch: 80%;
 }
 
 .stage__lede {
@@ -295,6 +300,7 @@
   gap: var(--s-3);
   padding: var(--s-4);
   background: var(--st-subtle);
+  border: 1px solid var(--st-hairline);
   border-radius: var(--st-radius);
 }
 
@@ -348,7 +354,7 @@
 
 .stage__tile-value {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: clamp(22px, 1rem + 0.9vw, 30px);
   line-height: 1;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -398,7 +404,7 @@
 }
 
 .stage__tile-unit {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -608,7 +614,8 @@
 @media (min-width: 1024px) {
   .stage__grid {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: var(--s-6);
+    gap: var(--s-7);
+    padding: var(--s-6) var(--s-6) var(--s-6) var(--s-7);
   }
 
   .stage__panel {

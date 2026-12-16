@@ -1,13 +1,13 @@
 .competition-card,
 .competition-card-grid {
-  --cc-card: #ffffff;
+  --cc-card: var(--surface);
   --cc-subtle: #f1f2ee;
-  --cc-border: #e2e5dd;
-  --cc-hairline: #eaece6;
-  --cc-muted: #64748b;
-  --cc-terracotta: #c26d45;
-  --cc-peach: #ffdbcd;
-  --cc-on-peach: #76330f;
+  --cc-border: var(--border-soft);
+  --cc-hairline: var(--hairline);
+  --cc-muted: #5d6a78;
+  --cc-terracotta: var(--terracotta);
+  --cc-peach: var(--peach);
+  --cc-on-peach: var(--on-peach);
 }
 
 .competition-card {
@@ -15,18 +15,26 @@
   height: 100%;
   background: var(--cc-card);
   border: 1px solid var(--cc-border);
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgb(14 31 35 / 4%);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
   transition:
     border-color var(--t-med) var(--ease-out),
-    box-shadow var(--t-med) var(--ease-out);
+    box-shadow var(--t-med) var(--ease-out),
+    translate var(--t-med) var(--ease-out);
 }
 
 .competition-card:hover,
 .competition-card:focus-within {
-  border-color: var(--ink);
-  box-shadow: 0 8px 24px -4px rgb(14 31 35 / 6%);
+  border-color: var(--line);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Lifts toward the pointer. translate, not transform: the scroll-in reveal animates transform on the same card. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .competition-card:hover {
+    translate: 0 -4px;
+  }
 }
 
 .competition-card__link {
@@ -111,8 +119,8 @@
   display: inline-flex;
   align-items: center;
   min-height: 26px;
-  padding: 4px 10px;
-  border-radius: 4px;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
   font-weight: 650;
   line-height: 1.2;
@@ -209,14 +217,32 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
+  gap: var(--s-3);
+  min-height: 48px;
   width: 100%;
   padding: 10px 20px;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   color: var(--paper);
   background: var(--ink);
   font-weight: 650;
   transition: background var(--t-fast);
+}
+
+/* A drawn chevron that steps forward with the card. */
+.competition-card__cta::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: translate var(--t-med) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .competition-card__link:hover .competition-card__cta::after {
+    translate: 3px 0;
+  }
 }
 
 .competition-card__link:hover .competition-card__cta {

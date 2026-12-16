@@ -7,7 +7,8 @@
   gap: var(--s-3);
   padding-bottom: var(--s-6);
   margin-bottom: var(--s-6);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--spectrum) left bottom / clamp(56px, 8vw, 96px) 3px no-repeat;
 }
 
 .account__who {

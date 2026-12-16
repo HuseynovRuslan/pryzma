@@ -4,9 +4,19 @@
 
 .list-page__head {
   display: grid;
+  justify-items: start;
   gap: var(--s-4);
   padding-top: var(--s-6);
   padding-bottom: var(--s-7);
+}
+
+/* The page's mark: a short bar of the prism's spectrum above the title. */
+.list-page__head::before {
+  content: '';
+  width: 56px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--spectrum);
 }
 
 .list-page__head h1 {

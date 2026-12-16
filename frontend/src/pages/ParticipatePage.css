@@ -67,6 +67,7 @@
   align-items: start;
   padding: var(--s-5);
   border: 2px solid var(--ink);
+  border-radius: var(--radius-lg);
   background: var(--paper-raised);
 }
 
