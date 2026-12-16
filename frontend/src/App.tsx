@@ -21,6 +21,7 @@ const CompetitionsPage = lazy(() => import('./pages/CompetitionsPage'))
 const CompetitionDetailPage = lazy(() => import('./pages/CompetitionDetailPage'))
 const ParticipatePage = lazy(() => import('./pages/ParticipatePage'))
 const SubmissionPage = lazy(() => import('./pages/submission/SubmissionPage'))
+const BrandbookPage = lazy(() => import('./pages/brandbook/BrandbookPage'))
 const ResultsPage = lazy(() => import('./pages/ResultsPage'))
 const CompetitionResultsPage = lazy(() => import('./pages/results/CompetitionResultsPage'))
 const GalleryPage = lazy(() => import('./pages/results/GalleryPage'))
@@ -187,6 +188,9 @@ const router = createBrowserRouter([
       ...campaigns.map((c) => ({ path: c.path, element: <CompetitionDetailPage slug={c.competitionSlug} /> })),
       { path: '/competitions/:slug/results', element: <CompetitionResultsPage /> },
       { path: '/competitions/:slug/gallery', element: <GalleryPage /> },
+      // The online template builder (content/competitionExtras.ts: template.builder). Open to anyone: the work stays
+      // in the browser, and signing in is asked for only when the finished brandbook goes to the form.
+      { path: '/competitions/:slug/brendbook', element: <BrandbookPage /> },
       { path: '/competitions/:slug/gallery/:reference', element: <GalleryWorkPage /> },
       // The public vote. Anonymous: anybody may read the ballot; the API decides who may cast on it.
       { path: '/competitions/:slug/voting', element: <VotingListPage /> },

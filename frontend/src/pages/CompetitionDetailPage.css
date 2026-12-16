@@ -853,10 +853,35 @@
   }
 }
 
+/* Under the way in: the template file, for those who would rather fill it in on their own computer. */
+.comp__cta-file {
+  margin-top: var(--s-2);
+  font-size: var(--fs-200);
+  color: var(--ink-2);
+}
+
+.comp__cta-file a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 /* The template: how it works, its files, then its pages in order — numbered in the project's colour. */
 .template {
   display: grid;
   gap: var(--s-6);
+}
+
+.template__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.template__note {
+  margin-top: calc(var(--s-4) * -1);
+  max-width: 44rem;
+  font-size: var(--fs-200);
+  color: var(--ink-2);
 }
 
 /* Under the rules: the whole of the conditions as one document to download. */

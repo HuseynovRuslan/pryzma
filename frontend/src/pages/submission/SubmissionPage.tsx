@@ -14,6 +14,7 @@ import { track } from '../../lib/analytics'
 import { formatDateTime, submissionStatusLabel } from '../../lib/format'
 import { hasAny, validateFields, type Answers, type FieldErrorMap } from '../../lib/formRules'
 import { useApi } from '../../lib/useApi'
+import { handoffMessage, useBrandbookHandoff } from '../../brandbook/useHandoff'
 import { useTitle } from '../../lib/useTitle'
 import { focusFirstInvalid } from '../../lib/validation'
 import './Submission.css'
@@ -173,6 +174,9 @@ function Wizard({ initial, onSubmitted }: { initial: Submission; onSubmitted: (s
   }
   const onRemoved = (fileId: number) => setSub((s) => ({ ...s, files: s.files.filter((f) => f.id !== fileId) }))
 
+  // A brandbook finished in the online builder arrives with its answers and files (brandbook/useHandoff.ts).
+  const handoff = handoffMessage(useBrandbookHandoff(initial, change, onUploaded))
+
   return (
     <div className="container sub" style={accentVars(sub.project.accentColor)}>
       <ContextBar s={sub} />
@@ -186,6 +190,11 @@ function Wizard({ initial, onSubmitted }: { initial: Submission; onSubmitted: (s
           {formError && (
             <div className="alert" role="alert">
               {formError}
+            </div>
+          )}
+          {handoff && (
+            <div className={handoff.tone === 'error' ? 'alert' : `alert alert--${handoff.tone}`} role="status">
+              {handoff.text}
             </div>
           )}
 

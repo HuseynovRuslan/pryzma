@@ -10,7 +10,7 @@ import { PageError, PageLoading } from '../components/PageState'
 import { PhaseStatus } from '../components/Status'
 import { ReviewStatus } from '../components/voting/VotingReview'
 import { campaignFor } from '../content/campaigns'
-import { competitionExtras, type CompetitionTemplate } from '../content/competitionExtras'
+import { builderPath, competitionExtras, type CompetitionTemplate } from '../content/competitionExtras'
 import { entrySteps } from '../content/steps'
 import { accentVars } from '../lib/accent'
 import { track } from '../lib/analytics'
@@ -145,16 +145,30 @@ function JudgingCriteria({ text }: { text: string }) {
   )
 }
 
-/** The template every participant fills in: how it works, the file to download, and its pages in their order. */
-function Template({ template }: { template: CompetitionTemplate }) {
+/**
+ * The template every participant fills in: how it works, the ways to fill it in (on the site, where it can be, or as
+ * the file to download), and its pages in their order.
+ */
+function Template({ template, slug }: { template: CompetitionTemplate; slug: string }) {
   return (
     <div className="template">
       <Paragraphs text={template.intro} />
-      <p>
-        <a className="btn btn--primary" href={template.file.href} download>
+      <div className="template__actions">
+        {template.builder && (
+          <Link className="btn btn--primary" to={builderPath(slug)}>
+            Şablonu onlayn doldur
+          </Link>
+        )}
+        <a className={template.builder ? 'btn' : 'btn btn--primary'} href={template.file.href} download>
           {template.file.label}
         </a>
-      </p>
+      </div>
+      {template.builder && (
+        <p className="template__note">
+          Onlayn şablonda proqram lazım deyil: loqonu bir dəfə yükləyirsiniz, məhsullar özü hazırlanır, hazır PDF
+          iştirak formasına özü əlavə olunur.
+        </p>
+      )}
       <div className="template__pages">
         <h3 className="template__pages-title">Şablonun səhifələri</h3>
         <ol role="list" className="template__list">
@@ -249,6 +263,7 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
   const steps = extra?.steps ?? entrySteps
   const reassurance = campaign?.reassurance ?? extra?.reassurance ?? []
   const templateFile = extra?.template?.file
+  const builder = extra?.template?.builder ? builderPath(c.slug) : null
 
   // Once per competition — StrictMode's second run in development finds the ref already set.
   const viewed = useRef<string>(null)
@@ -429,12 +444,26 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
                   >
                     {cta}
                   </button>
-                  {templateFile && (
-                    <a className="btn btn--lg comp__cta-alt" href={templateFile.href} download>
-                      Şablonu yüklə
-                    </a>
+                  {builder ? (
+                    <Link className="btn btn--lg comp__cta-alt" to={builder}>
+                      Şablonu onlayn doldur
+                    </Link>
+                  ) : (
+                    templateFile && (
+                      <a className="btn btn--lg comp__cta-alt" href={templateFile.href} download>
+                        Şablonu yüklə
+                      </a>
+                    )
                   )}
                 </div>
+                {builder && templateFile && (
+                  <p className="comp__cta-file">
+                    və ya{' '}
+                    <a href={templateFile.href} download>
+                      PPTX şablonu yükləyin
+                    </a>
+                  </p>
+                )}
                 {reassurance.length > 0 && (
                   <ul role="list" className="comp__reassure">
                     {reassurance.map((line) => (
@@ -584,7 +613,7 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
 
             {extra?.template && (
               <Block id="template" title="Şablon">
-                <Template template={extra.template} />
+                <Template template={extra.template} slug={c.slug} />
               </Block>
             )}
 

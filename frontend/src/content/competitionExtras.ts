@@ -25,6 +25,11 @@ export interface CompetitionTemplate {
   file: CompetitionDownload
   /** The template's pages, in their order. */
   pages: string[]
+  /**
+   * True when the template can also be filled in on the site (pages/brandbook): the page then offers it beside the
+   * download, at /competitions/:slug/brendbook.
+   */
+  builder?: boolean
 }
 
 export interface CompetitionExtras {
@@ -45,8 +50,8 @@ const extras: Record<string, CompetitionExtras> = {
   'bildircin-brendbook': {
     steps: [
       {
-        title: 'Şablonu yükləyin',
-        text: '18 səhifəlik şablon PowerPoint, Google Slides və Canva-da açılır.',
+        title: 'Şablonu doldurun',
+        text: 'Saytda onlayn doldurun və ya 18 səhifəlik PPTX şablonu yükləyin: PowerPoint, Google Slides və Canva-da açılır.',
       },
       {
         title: 'Brendi yaradın',
@@ -54,7 +59,7 @@ const extras: Record<string, CompetitionExtras> = {
       },
       {
         title: 'PDF kimi göndərin',
-        text: 'Hazır işi PDF kimi saxlayın və «İştirak et» düyməsi ilə göndərin.',
+        text: 'Onlayn şablonda PDF özü yaranır və formaya əlavə olunur. PPTX ilə işləyirsinizsə, PDF kimi saxlayıb «İştirak et» ilə göndərin.',
       },
     ],
     reassurance: ['Pulsuz iştirak', 'Peşəkar olmaq şərt deyil', 'Hazır şablonla işləyirsiniz'],
@@ -63,6 +68,7 @@ const extras: Record<string, CompetitionExtras> = {
         'Şablon 18 səhifədir, 16:9 ölçüsündədir. Səhifələrin sayını, sırasını və başlıqlarını dəyişmək olmaz: siz yalnız boş sahələri doldurursunuz.\n\n' +
         '8–17-ci səhifələrdə boş məhsullar var, loqonu onların üstünə qoyursunuz.',
       file: { label: 'Şablonu yüklə · PPTX', href: '/files/bildircin/Bildircin_brendbook_sablonu.pptx' },
+      builder: true,
       pages: [
         'Üz qabığı',
         'Brend ideyası',
@@ -91,6 +97,11 @@ const extras: Record<string, CompetitionExtras> = {
       { label: 'Fayl', value: 'PDF, 10 MB-a qədər' },
     ],
   },
+}
+
+/** Where a competition's online template builder lives (only for a template with `builder`). */
+export function builderPath(slug: string): string {
+  return `/competitions/${encodeURIComponent(slug)}/brendbook`
 }
 
 export function competitionExtras(slug: string): CompetitionExtras | null {
