@@ -15,8 +15,13 @@ export interface PdfPage {
 
 const encoder = new TextEncoder()
 
-/** Only printable ASCII goes into the Info strings; anything else is dropped rather than mis-encoded. */
-const pdfString = (s: string) => `(${s.replace(/[^\x20-\x7e]/g, '').replace(/([\\()])/g, '\\$1')})`
+/** An Info string: plain ASCII as a literal, anything else (ə, ç, ş…) as UTF-16BE hex with a byte-order mark. */
+const pdfString = (s: string) => {
+  if (/^[\x20-\x7e]*$/.test(s)) return `(${s.replace(/([\\()])/g, '\\$1')})`
+  let hex = 'FEFF'
+  for (let i = 0; i < s.length; i++) hex += s.charCodeAt(i).toString(16).toUpperCase().padStart(4, '0')
+  return `<${hex}>`
+}
 
 export function buildPdf(pages: PdfPage[], opts: { widthPt: number; heightPt: number; title: string }): Blob {
   const chunks: Uint8Array[] = []

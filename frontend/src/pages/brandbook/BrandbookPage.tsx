@@ -28,11 +28,16 @@ import {
   PAGE_TITLES,
   type Project,
   type SectionId,
+  BRAND_NAME,
+  MAX_BRAND_NAME,
+  brandNameOf,
   colorAt,
   colorDistance,
   emptyProject,
   entryAnswers,
+  fileStem,
   fontDefaults,
+  handleOf,
   hexToCmyk,
   missingItems,
   mockupPage,
@@ -78,7 +83,7 @@ export default function BrandbookPage() {
 // ---- Sections ------------------------------------------------------------------------------------------------------
 
 const SECTIONS: { id: SectionId; title: string; pages: string }[] = [
-  { id: 'logo', title: 'Loqo', pages: '3–4' },
+  { id: 'logo', title: 'Ad və loqo', pages: '3–4' },
   { id: 'cover', title: 'Üz qabığı', pages: '1' },
   { id: 'idea', title: 'Brend ideyası', pages: '2' },
   { id: 'colors', title: 'Rənglər', pages: '6' },
@@ -307,7 +312,7 @@ function Builder({ competition: c, pptx }: { competition: CompetitionDetail; ppt
   const downloadPdf = async () => {
     setNotice(null)
     try {
-      download(await makePdf(), 'Bildircin_brendbook.pdf')
+      download(await makePdf(), `${fileStem(project)}_brendbook.pdf`)
     } catch {
       setNotice({ tone: 'error', text: 'PDF hazırlanmadı. Səhifəni yeniləyib bir daha yoxlayın.' })
     } finally {
@@ -330,9 +335,9 @@ function Builder({ competition: c, pptx }: { competition: CompetitionDetail; ppt
       const handedOver = await putHandoff(c.slug, { answers: entryAnswers(project), files })
       if (!handedOver) {
         // A browser that keeps nothing (some private windows): give the files to the participant instead.
-        download(files.brandbook, 'Bildircin_brendbook.pdf')
-        download(files.logo, 'Bildircin_loqo.png')
-        download(files.cover, 'Bildircin_uz_qabigi.jpg')
+        download(files.brandbook, `${fileStem(project)}_brendbook.pdf`)
+        download(files.logo, `${fileStem(project)}_loqo.png`)
+        download(files.cover, `${fileStem(project)}_uz_qabigi.jpg`)
         setNotice({
           tone: 'info',
           text: (
@@ -419,7 +424,9 @@ function Builder({ competition: c, pptx }: { competition: CompetitionDetail; ppt
                 sectionRefs.current[s.id] = el
               }}
             >
-              {s.id === 'logo' && <LogoSection assets={assets} decoded={decoded} setAsset={setAsset} />}
+              {s.id === 'logo' && (
+                <LogoSection p={project} update={update} assets={assets} decoded={decoded} setAsset={setAsset} />
+              )}
               {s.id === 'cover' && <CoverSection p={project} update={update} tones={decoded.mainTones} />}
               {s.id === 'idea' && <IdeaSection p={project} update={update} />}
               {s.id === 'colors' && <ColorsSection p={project} update={update} />}
@@ -801,10 +808,14 @@ type Update = (patch: (p: Project) => Project) => void
 // ---- 1. Logo -------------------------------------------------------------------------------------------------------
 
 function LogoSection({
+  p,
+  update,
   assets,
   decoded,
   setAsset,
 }: {
+  p: Project
+  update: Update
   assets: Assets
   decoded: Decoded
   setAsset: (key: 'main' | 'icon' | 'mono', blob: Blob | undefined) => void
@@ -812,6 +823,15 @@ function LogoSection({
   const smallPng = assets.main?.type === 'image/png' && decoded.main && decoded.main.width < 2000
   return (
     <div className="bb-grid">
+      <Text
+        label="Brendin adı"
+        value={p.brandName}
+        maxLength={MAX_BRAND_NAME}
+        placeholder={BRAND_NAME}
+        wide
+        hint="Üz qabığında, hər səhifənin altında, Instagram maketlərində və faylların adında bu ad yazılır."
+        onChange={(v) => update((x) => ({ ...x, brandName: v }))}
+      />
       <FilePick
         label="Əsas loqo"
         accept=".png,.svg,.webp,image/png,image/svg+xml,image/webp"
@@ -869,7 +889,7 @@ function CoverSection({ p, update, tones }: { p: Project; update: Update; tones:
           onChange={(e) => update((x) => ({ ...x, showBrandName: e.target.checked }))}
         />
         <span>
-          Loqonun altında «Bildirçin» yazısı da olsun
+          Loqonun altında «{brandNameOf(p)}» yazısı da olsun
           <span className="field__hint bb-block">Loqoda ad artıq yazılıbsa, bunu seçməyin.</span>
         </span>
       </label>
@@ -1275,6 +1295,8 @@ function ProductsSection({
               label="Instagram adı"
               value={p.social.handle}
               maxLength={30}
+              placeholder={handleOf({ ...p, social: { ...p.social, handle: '' } })}
+              hint="Boş qalsa, brendin adından düzəlir."
               onChange={(v) => update((x) => ({ ...x, social: { ...x.social, handle: v.replace(/^@/, '') } }))}
             />
             {!own && (

@@ -2,8 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   MOCKUPS,
   PAGE_COUNT,
+  brandNameOf,
   emptyProject,
   entryAnswers,
+  fileStem,
+  handleOf,
   hexToCmyk,
   missingItems,
   mockupPage,
@@ -96,18 +99,50 @@ describe('the builder model', () => {
     })
   })
 
+  it('names the brand as the participant writes it', () => {
+    const p = emptyProject()
+    expect(brandNameOf(p)).toBe('Bildirçin')
+    expect(handleOf(p)).toBe('bildircin')
+    expect(fileStem(p)).toBe('Bildircin')
+
+    p.brandName = '  Çörək   Şəhəri '
+    expect(brandNameOf(p)).toBe('Çörək Şəhəri')
+    expect(handleOf(p)).toBe('corekseheri')
+    expect(fileStem(p)).toBe('Corek_Seheri')
+    p.social.handle = '@corek.az'
+    expect(handleOf(p)).toBe('corek.az')
+
+    p.brandName = '   '
+    expect(brandNameOf(p)).toBe('Bildirçin')
+  })
+
+  it('tells the jury about a renamed brand in the idea', () => {
+    const p = filled()
+    p.brandName = 'Çörək Şəhəri'
+    expect(entryAnswers(p).idea).toBe(
+      'Brendin adı: Çörək Şəhəri\n\nŞəhərdə sürətli, səliqəli və isti yemək.\n\nAçar sözlər: isti, sürətli, şən.',
+    )
+  })
+
   it('opens an older or partial draft without losing what it has', () => {
     const p = upgradeProject({ title: 'Köhnə', mockups: { cup: { scale: 1.2 } } })
     expect(p.title).toBe('Köhnə')
     expect(p.mockups.cup.scale).toBe(1.2)
     expect(p.mockups.cup.logo).toBe('main')
     expect(p.keywords).toHaveLength(5)
+    expect(p.brandName).toBe('Bildirçin')
     expect(upgradeProject(null)).toEqual(emptyProject())
   })
 })
 
 describe('the PDF writer', () => {
   const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9])
+
+  it('keeps an Azerbaijani title whole', async () => {
+    const pdf = buildPdf([{ jpeg, widthPx: 16, heightPx: 9 }], { widthPt: 960, heightPt: 540, title: 'Çörək' })
+    const text = new TextDecoder('latin1').decode(new Uint8Array(await pdf.arrayBuffer()))
+    expect(text).toContain('/Title <FEFF00C700F600720259006B>')
+  })
 
   it('writes one page per picture, with an exact cross-reference table', async () => {
     const pdf = buildPdf(
@@ -178,6 +213,22 @@ describe('the pages', () => {
     const scene: Scene = { p, faces, main: pic, icon: null, monoSource: pic, own: {} }
     for (let i = 0; i < PAGE_COUNT; i++) drawPage(ctx, i, scene)
     expect(written).toContain('BRENDBOOK')
+    expect(written).toContain('Bildirçin — Brendbook')
     expect(written.join(' ')).not.toMatch(/Müəllif|Komanda/)
+  })
+
+  it("puts the participant's brand name on the cover, every footer and Instagram", () => {
+    const p = filled()
+    p.brandName = 'Çörək Şəhəri'
+    p.showBrandName = true
+    const written: string[] = []
+    const ctx = fakeContext()
+    ;(ctx as unknown as { fillText: (s: string) => void }).fillText = (s: string) => void written.push(s)
+    const scene: Scene = { p, faces, main: pic, icon: null, monoSource: pic, own: {} }
+    for (let i = 0; i < PAGE_COUNT; i++) drawPage(ctx, i, scene)
+    expect(written).toContain('Çörək Şəhəri')
+    expect(written.filter((s) => s === 'Çörək Şəhəri — Brendbook')).toHaveLength(PAGE_COUNT - 1)
+    expect(written).toContain('corekseheri')
+    expect(written.join(' ')).not.toMatch(/Bildir[cç]in/i)
   })
 })

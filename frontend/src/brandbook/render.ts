@@ -4,7 +4,7 @@
  */
 import type { Faces, Pic } from './canvas'
 import type { Assets, FontChoice, MockupId, Project } from './model'
-import { MOCKUPS, PAGE_COUNT } from './model'
+import { MOCKUPS, PAGE_COUNT, brandNameOf } from './model'
 import { buildPdf, type PdfPage } from './pdf'
 import { type Scene, renderPage } from './pages'
 
@@ -237,7 +237,7 @@ export async function exportPdf(scene: Scene, onProgress?: (done: number, total:
       onProgress?.(t * PAGE_COUNT + i + 1, PAGE_COUNT * (t + 1))
       await tick()
     }
-    pdf = buildPdf(pages, { ...PAGE_PT, title: 'Bildircin brendbook' })
+    pdf = buildPdf(pages, { ...PAGE_PT, title: `${brandNameOf(scene.p)} — brendbook` })
     if (pdf.size <= PDF_BUDGET) break
   }
   return pdf as Blob

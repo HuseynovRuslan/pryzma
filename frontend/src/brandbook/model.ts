@@ -98,6 +98,8 @@ export interface Project {
   version: 1
   /** «İşin adı» — the entry's title on the participation form. */
   title: string
+  /** The brand's name as the participant writes it: the cover, every page's footer, Instagram, the PDF's name. */
+  brandName: string
   idea: string
   keywords: string[]
   /** -1 for white, otherwise an index into colors. */
@@ -124,6 +126,7 @@ export interface Assets {
 }
 
 export const BRAND_NAME = 'Bildirçin'
+export const MAX_BRAND_NAME = 40
 export const MAX_IDEA_WORDS = 80
 export const MIN_KEYWORDS = 3
 export const MAX_COLORS = 5
@@ -154,6 +157,7 @@ export function emptyProject(): Project {
   return {
     version: 1,
     title: '',
+    brandName: BRAND_NAME,
     idea: '',
     keywords: ['', '', '', '', ''],
     coverBackground: -1,
@@ -190,7 +194,7 @@ export function emptyProject(): Project {
         { name: '', price: '' },
       ],
     },
-    social: { handle: 'bildircin', headline: '' },
+    social: { handle: '', headline: '' },
     sources: {
       images: { name: '', link: '', license: '' },
       icons: { name: '', link: '', license: '' },
@@ -286,6 +290,42 @@ export function wordCount(text: string): number {
   return words.length
 }
 
+// ---- Brand name ----------------------------------------------------------------------------------------------------
+
+const LATIN: Record<string, string> = {
+  ə: 'e', ç: 'c', ş: 's', ğ: 'g', ı: 'i', ö: 'o', ü: 'u',
+  Ə: 'E', Ç: 'C', Ş: 'S', Ğ: 'G', İ: 'I', Ö: 'O', Ü: 'U',
+}
+
+/** Azerbaijani letters to plain Latin ("Çörək" → "Corek"), for file names and an Instagram name. */
+function toLatin(s: string): string {
+  return s
+    .replace(/[əçşğıöüƏÇŞĞİÖÜ]/g, (ch) => LATIN[ch])
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
+/** The brand's name as the pages show it; an empty field falls back to the competition's own brand. */
+export function brandNameOf(p: Project): string {
+  return (p.brandName ?? '').replace(/\s+/g, ' ').trim() || BRAND_NAME
+}
+
+/** The Instagram name the mockups show: the participant's own, or one made from the brand's name. */
+export function handleOf(p: Project): string {
+  const own = p.social.handle.trim().replace(/^@/, '')
+  if (own) return own
+  return toLatin(brandNameOf(p)).toLowerCase().replace(/[^a-z0-9._]+/g, '') || 'brend'
+}
+
+/** The start of the files' names: "Bildircin", "Corek_Evi". */
+export function fileStem(p: Project): string {
+  return (
+    toLatin(brandNameOf(p))
+      .replace(/[^A-Za-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'Brend'
+  )
+}
+
 // ---- Readiness ---------------------------------------------------------------------------------------------------
 
 export interface Missing {
@@ -348,7 +388,13 @@ export function missingItems(p: Project, a: Assets, { forEntry = false } = {}): 
 /** The participation form's text answers, by the Bildirçin form's field keys. */
 export function entryAnswers(p: Project): Record<string, string> {
   const keywords = p.keywords.map((k) => k.trim()).filter(Boolean)
-  const idea = [p.idea.trim(), keywords.length ? `Açar sözlər: ${keywords.join(', ')}.` : '']
+  const name = brandNameOf(p)
+  const idea = [
+    // The competition names the brand; a participant who renames it says so where the jury reads first.
+    name === BRAND_NAME ? '' : `Brendin adı: ${name}`,
+    p.idea.trim(),
+    keywords.length ? `Açar sözlər: ${keywords.join(', ')}.` : '',
+  ]
     .filter(Boolean)
     .join('\n\n')
   const colors = p.colors
