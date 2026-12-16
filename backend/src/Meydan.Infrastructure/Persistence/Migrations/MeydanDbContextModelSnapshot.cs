@@ -186,6 +186,9 @@ namespace Meydan.Infrastructure.Persistence.Migrations
                     b.Property<bool>("HasCategories")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("HiddenFromHome")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsDemo")
                         .HasColumnType("boolean");
 

@@ -76,6 +76,9 @@ export default function CompetitionsPage() {
                   </td>
                   <td data-label="Status">
                     <CompetitionStatusBadge status={c.status} />
+                    {c.hiddenFromHome && c.status !== 'Draft' && c.status !== 'Archived' && (
+                      <span className="a-table__sub">Ana səhifədə deyil</span>
+                    )}
                   </td>
                   <td data-label="Qəbul">{c.status === 'Published' ? <PhaseNote phase={c.phase} /> : <span className="a-muted">—</span>}</td>
                   <td data-label="Kateqoriyalar" className="num">

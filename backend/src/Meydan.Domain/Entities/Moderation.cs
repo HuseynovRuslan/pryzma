@@ -59,6 +59,9 @@ public static class AuditActions
     public const string CategoriesReordered = "CategoriesReordered";
     public const string FieldsReordered = "FieldsReordered";
     public const string StatusChanged = "StatusChanged";
+    /// <summary>A competition taken off the home page, or put back on it (see Competition.HiddenFromHome).</summary>
+    public const string HiddenFromHome = "HiddenFromHome";
+    public const string ShownOnHome = "ShownOnHome";
     public const string NoteAdded = "NoteAdded";
     /// <summary>Overall winner (competitions without categories).</summary>
     public const string WinnerSelected = "WinnerSelected";

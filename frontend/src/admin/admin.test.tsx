@@ -49,6 +49,7 @@ const adminApi = vi.hoisted(() => ({
   submission: vi.fn(),
   submissionStatus: vi.fn(),
   competitionStatus: vi.fn(),
+  competitionHome: vi.fn(),
   projectStatus: vi.fn(),
   addNote: vi.fn(),
   result: vi.fn(),
@@ -151,6 +152,7 @@ const competition = (over: Partial<AdminCompetition> = {}): AdminCompetition => 
   votingStartsAt: null,
   votingEndsAt: null,
   votingState: 'NotConfigured',
+  hiddenFromHome: false,
   ...over,
 })
 
@@ -1297,6 +1299,36 @@ describe('demo content in the admin', () => {
 
     expect(await screen.findByText('Təqdimat formasında ən azı bir aktiv sahə olmalıdır.')).toBeInTheDocument()
     expect(adminApi.projectStatus).not.toHaveBeenCalled()
+  })
+
+  it('takes a published competition off the home page and puts it back, nothing else changing', async () => {
+    adminApi.competition.mockResolvedValue(competition({ status: 'Published' }))
+    adminApi.projects.mockResolvedValue([{ id: 2, name: 'Laçın', status: 'Published' }])
+    adminApi.competitionHome
+      .mockResolvedValueOnce(competition({ status: 'Published', hiddenFromHome: true }))
+      .mockResolvedValueOnce(competition({ status: 'Published', hiddenFromHome: false }))
+    await openStatus()
+    const panel = (await screen.findByRole('heading', { name: 'Ana səhifə' })).closest('section')!
+    expect(within(panel).getByText('Göstərilir')).toBeInTheDocument()
+
+    await userEvent.click(within(panel).getByRole('button', { name: 'Ana səhifədən götür' }))
+    await userEvent.click(within(panel).getByRole('button', { name: 'Bəli, götür' }))
+    expect(await within(panel).findByText('Göstərilmir')).toBeInTheDocument()
+    expect(adminApi.competitionHome).toHaveBeenCalledWith(5, true)
+    expect(within(panel).getByText(/öz səhifəsi, işləri və nəticələri saytda qalır/)).toBeInTheDocument()
+    expect(adminApi.competitionStatus).not.toHaveBeenCalled()
+
+    await userEvent.click(within(panel).getByRole('button', { name: 'Ana səhifəyə qaytar' }))
+    await userEvent.click(within(panel).getByRole('button', { name: 'Bəli, qaytar' }))
+    expect(await within(panel).findByText('Göstərilir')).toBeInTheDocument()
+    expect(adminApi.competitionHome).toHaveBeenLastCalledWith(5, false)
+  })
+
+  it('offers the home page only for a competition the site shows', async () => {
+    adminApi.competition.mockResolvedValue(competition({ status: 'Draft' }))
+    adminApi.projects.mockResolvedValue([{ id: 2, name: 'Laçın', status: 'Published' }])
+    await openStatus()
+    expect(screen.queryByRole('heading', { name: 'Ana səhifə' })).not.toBeInTheDocument()
   })
 
   it('marks a demo competition in its header', async () => {

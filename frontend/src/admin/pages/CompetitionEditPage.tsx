@@ -121,6 +121,17 @@ function CompetitionEditor({ initial, projects }: { initial: AdminCompetition | 
     }
   }
 
+  const changeHome = async (hidden: boolean) => {
+    if (!competition) return
+    setMessage(undefined)
+    try {
+      setCompetition(await adminApi.competitionHome(competition.id, hidden))
+      setAuditKey((k) => k + 1)
+    } catch (err) {
+      setMessage({ tone: 'error', text: readErrors(err, 'Ana səhifə dəyişmədi.').message })
+    }
+  }
+
   const changeStatus = async (status: CompetitionStatus) => {
     if (!competition) return
     setMessage(undefined)
@@ -368,6 +379,9 @@ function CompetitionEditor({ initial, projects }: { initial: AdminCompetition | 
           {competition && (
             <div className="a-form a-split__aside">
               <StatusPanel competition={competition} onChange={changeStatus} />
+              {(competition.status === 'Published' || competition.status === 'Closed') && (
+                <HomePanel competition={competition} onChange={changeHome} />
+              )}
               <CoverPanel
                 title="Poster"
                 hint="Ana səhifədə və müsabiqələr siyahısında bu afişa böyük göstərilir, heç vaxt kəsilmir. PNG, JPG və ya WEBP; şaquli, 1200×1600 ətrafında ən yaxşı oturur."
@@ -437,6 +451,35 @@ function CompetitionEditor({ initial, projects }: { initial: AdminCompetition | 
         </section>
       )}
     </>
+  )
+}
+
+/**
+ * Off the home page, or back on it (the owner, 16 December 2026). Only the home page changes: the competition's own
+ * page, its works and its results stay, so a finished competition can leave the front before its winners are out.
+ */
+function HomePanel({ competition: c, onChange }: { competition: AdminCompetition; onChange: (hidden: boolean) => Promise<void> }) {
+  return (
+    <section className="a-panel" aria-labelledby="c-home-title">
+      <div className="a-panel__head">
+        <h2 id="c-home-title" className="a-panel__title">
+          Ana səhifə
+        </h2>
+        {c.hiddenFromHome ? <Badge tone="archived">Göstərilmir</Badge> : <Badge tone="live">Göstərilir</Badge>}
+      </div>
+      <p className="a-muted">
+        {c.hiddenFromHome
+          ? 'Ana səhifədə göstərilmir. Müsabiqənin öz səhifəsi, işləri və nəticələri saytda qalır.'
+          : 'Ana səhifədə mərhələsinə uyğun göstərilir: qəbul, səsvermə, nəticə gözləməsi və ya qaliblər.'}
+      </p>
+      <div className="a-actions">
+        {c.hiddenFromHome ? (
+          <ConfirmButton label="Ana səhifəyə qaytar" confirmLabel="Bəli, qaytar" onConfirm={() => onChange(false)} />
+        ) : (
+          <ConfirmButton label="Ana səhifədən götür" confirmLabel="Bəli, götür" onConfirm={() => onChange(true)} />
+        )}
+      </div>
+    </section>
   )
 }
 

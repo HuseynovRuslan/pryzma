@@ -83,6 +83,7 @@ public sealed class AdminTests : IDisposable
         { "POST", "/api/admin/competitions/1/categories/import" },
         { "GET", "/api/admin/competitions/1/fields" },
         { "PUT", "/api/admin/competitions/1/status" },
+        { "PUT", "/api/admin/competitions/1/home" },
         { "GET", "/api/admin/submissions" },
         { "GET", "/api/admin/submissions/1" },
         { "PUT", "/api/admin/submissions/1/status" },
@@ -282,6 +283,37 @@ public sealed class AdminTests : IDisposable
 
         var publicView = await _factory.CreateClient().GetFromJsonAsync<JsonElement>($"/api/competitions/{Chevron}");
         Assert.Equal("Closed", publicView.GetProperty("phase").GetString());
+    }
+
+    [Fact]
+    public async Task Taking_a_competition_off_the_home_page_changes_nothing_else_and_is_audited()
+    {
+        var admin = await AdminAsync();
+        var anonymous = _factory.CreateClient();
+        var id = _factory.WithDb(db => db.Competitions.Single().Id);
+        Assert.Single((await anonymous.GetFromJsonAsync<JsonElement>("/api/home")).GetProperty("openCompetitions").EnumerateArray());
+
+        var hidden = await Json(await admin.PutAsJsonAsync($"/api/admin/competitions/{id}/home", new { hidden = true }));
+        Assert.True(hidden.GetProperty("hiddenFromHome").GetBoolean());
+        Assert.Equal("Published", hidden.GetProperty("status").GetString());
+        Assert.Equal("Open", hidden.GetProperty("phase").GetString());
+
+        // Off the home page...
+        Assert.Empty((await anonymous.GetFromJsonAsync<JsonElement>("/api/home")).GetProperty("openCompetitions").EnumerateArray());
+        // ...and nowhere else: listed, with the mark the front end leaves it out of its lead and winners by, and its page open.
+        var listed = Assert.Single((await anonymous.GetFromJsonAsync<JsonElement>("/api/competitions")).EnumerateArray());
+        Assert.True(listed.GetProperty("hiddenFromHome").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await anonymous.GetAsync($"/api/competitions/{Chevron}")).StatusCode);
+
+        var shown = await Json(await admin.PutAsJsonAsync($"/api/admin/competitions/{id}/home", new { hidden = false }));
+        Assert.False(shown.GetProperty("hiddenFromHome").GetBoolean());
+        Assert.Single((await anonymous.GetFromJsonAsync<JsonElement>("/api/home")).GetProperty("openCompetitions").EnumerateArray());
+
+        var entity = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var actions = _factory.WithDb(db => db.AuditLogs
+            .Where(a => a.EntityType == "Competition" && a.EntityId == entity)
+            .OrderBy(a => a.Id).Select(a => a.Action).ToList());
+        Assert.Equal(["HiddenFromHome", "ShownOnHome"], actions.Where(a => a is "HiddenFromHome" or "ShownOnHome"));
     }
 
     [Fact]

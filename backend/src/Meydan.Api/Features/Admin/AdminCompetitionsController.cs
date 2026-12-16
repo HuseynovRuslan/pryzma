@@ -108,6 +108,24 @@ public sealed class AdminCompetitionsController(
         return await Get(id, ct);
     }
 
+    /// <summary>
+    /// Off the home page, or back on it. Nothing else changes: the status, the competition's own page, its works and
+    /// its results stay as they are, so a finished competition can leave the front page before its winners are out.
+    /// </summary>
+    [HttpPut("{id:int}/home")]
+    public async Task<AdminCompetitionDto> SetHomeVisibility(int id, HomeVisibilityRequest req, CancellationToken ct)
+    {
+        var competition = await FindAsync(id, ct);
+        if (competition.HiddenFromHome != req.Hidden)
+        {
+            competition.HiddenFromHome = req.Hidden;
+            audit.Record(CurrentUserId, req.Hidden ? AuditActions.HiddenFromHome : AuditActions.ShownOnHome,
+                AuditEntities.Competition, id, competition.Slug);
+            await db.SaveChangesAsync(ct);
+        }
+        return await Get(id, ct);
+    }
+
     /// <summary>Only before anyone has started a submission (drafts included); otherwise archive it.</summary>
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
@@ -359,7 +377,7 @@ public sealed class AdminCompetitionsController(
             c.MaxSubmissionsPerUser, c.SortOrder, r.Categories, r.ActiveCategories, r.Fields, r.Submissions, r.Drafts,
             c.CreatedAt, c.UpdatedAt,
             r.ResultPublishedAt is not null ? ResultState.Published : r.HasWinner ? ResultState.Prepared : ResultState.NoWinner,
-            c.IsDemo, c.VotingStartsAt, c.VotingEndsAt, c.VotingStateAt(now));
+            c.IsDemo, c.VotingStartsAt, c.VotingEndsAt, c.VotingStateAt(now), c.HiddenFromHome);
     }
 
     private async Task<Competition> FindAsync(int id, CancellationToken ct) =>

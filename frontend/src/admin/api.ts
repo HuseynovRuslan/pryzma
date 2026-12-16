@@ -177,6 +177,8 @@ export interface AdminCompetition {
   votingStartsAt: string | null
   votingEndsAt: string | null
   votingState: VotingState
+  /** Taken off the home page; its own page, works and results stay on the site. */
+  hiddenFromHome: boolean
 }
 
 export interface CompetitionInput {
@@ -913,6 +915,9 @@ export const adminApi = {
     api<AdminCompetition>(`/api/admin/competitions/${id}`, { method: 'PUT', body }),
   competitionStatus: (id: number, status: CompetitionStatus) =>
     api<AdminCompetition>(`/api/admin/competitions/${id}/status`, { method: 'PUT', body: { status } }),
+  /** Off the home page (true) or back on it (false); nothing else about the competition changes. Audited. */
+  competitionHome: (id: number, hidden: boolean) =>
+    api<AdminCompetition>(`/api/admin/competitions/${id}/home`, { method: 'PUT', body: { hidden } }),
   deleteCompetition: (id: number) => api<void>(`/api/admin/competitions/${id}`, { method: 'DELETE' }),
   competitionDeleteImpact: (id: number, signal?: AbortSignal) =>
     api<DeleteImpact>(`/api/admin/competitions/${id}/delete-impact`, { signal }),

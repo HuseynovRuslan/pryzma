@@ -54,6 +54,11 @@ export interface CompetitionSummary {
   resultsPublished: boolean
   /** Where the public vote stands; `NotConfigured` — the usual case — means this competition has no vote. */
   voting: VotingState
+  /**
+   * An admin took it off the home page: the lead, the navbar badge and the winners there leave it out, while
+   * /competitions, its own page, its works and its results keep it. Absent from an older server: on the page.
+   */
+  hiddenFromHome?: boolean
 }
 
 export interface ProjectDetail {

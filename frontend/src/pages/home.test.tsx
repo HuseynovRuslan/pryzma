@@ -479,6 +479,20 @@ describe('the winners on the home page', () => {
     expect(resultsApi.result).toHaveBeenCalledWith('newer', expect.anything())
   })
 
+  it('with several public results, never picks one whose competition was taken off the home page', async () => {
+    // "hidden" is the newest result, but its competition is not in `published` (the provider left it out).
+    resultsApi.list.mockResolvedValue([
+      { competition: { slug: 'hidden' } },
+      { competition: { slug: 'newer' } },
+      { competition: { slug: 'emircanin-simvolu' } },
+    ])
+    resultsApi.result.mockResolvedValue(result())
+    show(featured({ published: ['emircanin-simvolu', 'newer'] }))
+    await screen.findByRole('region', { name: 'Qaliblər elan olundu!' })
+    expect(resultsApi.result).toHaveBeenCalledTimes(1)
+    expect(resultsApi.result).toHaveBeenCalledWith('newer', expect.anything())
+  })
+
   it('shows nothing for a result without the two choices', async () => {
     resultsApi.result.mockResolvedValue(result({ awards: null }))
     show(featured({ published: ['emircanin-simvolu'] }))

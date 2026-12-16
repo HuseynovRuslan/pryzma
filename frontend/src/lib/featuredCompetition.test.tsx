@@ -188,4 +188,21 @@ describe('FeaturedCompetitionProvider published results', () => {
     expect(api.competitions).toHaveBeenCalledTimes(1)
     expect(api.summary).not.toHaveBeenCalled()
   })
+
+  it('leaves out what an admin took off the home page: neither led with nor its winners named', async () => {
+    api.competitions.mockResolvedValue([
+      { ...competition('Closed'), slug: 'awaiting-result', hiddenFromHome: true },
+      { ...competition('Closed'), id: 9, slug: 'old-winners', resultsPublished: true, hiddenFromHome: true },
+      { ...competition('NotConfigured'), id: 8, slug: 'open-call', phase: 'Open' },
+    ])
+    render(
+      <FeaturedCompetitionProvider>
+        <Published />
+      </FeaturedCompetitionProvider>,
+    )
+    expect(await screen.findByText('none')).toHaveAttribute('data-testid', 'published')
+    expect(screen.getByTestId('leading')).toHaveTextContent(/^open-call$/)
+    // The hidden vote is not asked about either: nothing on the page would show it.
+    expect(api.summary).not.toHaveBeenCalled()
+  })
 })
