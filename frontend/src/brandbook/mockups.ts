@@ -20,7 +20,7 @@ import {
   shade,
   text,
 } from './canvas'
-import { type MockupId, type MockupSettings, type Project, readableOn } from './model'
+import { type MockupId, type MockupSettings, type Project, handleOf, readableOn } from './model'
 
 export interface MockupInput {
   ctx: Ctx
@@ -652,7 +652,7 @@ const post: Draw = (m) => {
   ctx.fill()
   ctx.restore()
   avatar(ctx, icon, x + 28, y + headH / 2, 15, null)
-  text(ctx, p.social.handle.trim() || 'bildircin', x + 54, y + headH / 2, {
+  text(ctx, handleOf(p), x + 54, y + headH / 2, {
     family: faces.body,
     size: 15,
     weight: 700,
@@ -689,7 +689,7 @@ const post: Draw = (m) => {
   const ax = b.x + b.w * 0.74
   const ay = b.y + b.h * 0.44
   avatar(ctx, icon, ax, ay, 110, storyRing(ctx, ax, ay, 118))
-  text(ctx, p.social.handle.trim() || 'bildircin', ax, ay + 170, {
+  text(ctx, handleOf(p), ax, ay + 170, {
     family: faces.body,
     size: 26,
     weight: 700,
@@ -726,7 +726,7 @@ const story: Draw = (m) => {
   roundRect(ctx, x + 18 + screenW * 0.45, y + 14, screenW * 0.45 - 18, 4, 2)
   ctx.fill()
   avatar(ctx, icon, x + 30, y + 44, 14, null)
-  text(ctx, p.social.handle.trim() || 'bildircin', x + 52, y + 44, {
+  text(ctx, handleOf(p), x + 52, y + 44, {
     family: faces.body,
     size: 14,
     weight: 700,

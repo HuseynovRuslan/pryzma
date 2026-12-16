@@ -44,7 +44,7 @@ describe('the online template builder', () => {
 
     const toggles = screen.getAllByRole('button', { expanded: false }).concat(screen.getAllByRole('button', { expanded: true }))
     expect(toggles).toHaveLength(9)
-    expect(screen.getByRole('button', { name: /^Loqo/, expanded: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Ad və loqo/, expanded: true })).toBeInTheDocument()
     expect(screen.getByText('Əsas loqo')).toBeInTheDocument()
 
     const preview = screen.getByRole('complementary', { name: 'Önizləmə' })
@@ -73,7 +73,7 @@ describe('the online template builder', () => {
     expect(screen.getByRole('button', { name: 'İşin adını yazın.' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Əsas loqonu yükləyin.' }))
-    expect(screen.getByRole('button', { name: /^Loqo/, expanded: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Ad və loqo/, expanded: true })).toBeInTheDocument()
   })
 
   it('offers only the download once entries are closed', async () => {

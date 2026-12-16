@@ -13,17 +13,18 @@ import {
   paragraph,
   placeholder,
   roundRect,
+  setText,
   text,
   tint,
   coverPic,
 } from './canvas'
 import {
-  BRAND_NAME,
   type MockupId,
   MOCKUPS,
   PAGE_COUNT,
   PAGE_TITLES,
   type Project,
+  brandNameOf,
   colorAt,
   hexToCmyk,
   luminance,
@@ -67,7 +68,7 @@ function frame(ctx: Ctx, index: number, s: Scene) {
   ctx.fillRect(0, 0, PAGE_W, PAGE_H)
   text(ctx, pad2(index + 1), 80, 96, { family: s.faces.heading, size: 24, weight: 800, color: accentInk(s.p) })
   text(ctx, PAGE_TITLES[index], 80, 152, { family: s.faces.heading, size: 50, weight: 800, color: INK }, 1440)
-  text(ctx, `${BRAND_NAME} — Brendbook`, 80, 856, { family: s.faces.body, size: 17, weight: 500, color: '#9A9A9A' })
+  text(ctx, `${brandNameOf(s.p)} — Brendbook`, 80, 856, { family: s.faces.body, size: 17, weight: 500, color: '#9A9A9A' }, 1200)
   text(ctx, `${pad2(index + 1)} / ${PAGE_COUNT}`, 1520, 856, {
     family: s.faces.body,
     size: 17,
@@ -87,8 +88,15 @@ function cover(ctx: Ctx, s: Scene) {
   const logoY = s.p.showBrandName ? 380 : 420
   if (s.main) drawPic(ctx, s.main, PAGE_W / 2, logoY, 900, 420)
   else placeholder(ctx, { x: 550, y: logoY - 170, w: 500, h: 340 }, 'Loqo', s.faces, fg === '#FFFFFF' ? '#FFFFFFAA' : '#9A9A9A')
-  if (s.p.showBrandName)
-    text(ctx, BRAND_NAME, PAGE_W / 2, 690, { family: s.faces.heading, size: 72, weight: 800, color: fg, align: 'center' })
+  if (s.p.showBrandName) {
+    // A long name steps down in size rather than running off the page.
+    const name = brandNameOf(s.p)
+    const style = { family: s.faces.heading, size: 72, weight: 800, color: fg, align: 'center' as const }
+    setText(ctx, style)
+    const width = ctx.measureText(name).width
+    const size = width > 1300 ? Math.max(36, Math.floor((72 * 1300) / width)) : 72
+    text(ctx, name, PAGE_W / 2, 690, { ...style, size }, 1400)
+  }
   text(ctx, 'BRENDBOOK', PAGE_W / 2, 822, {
     family: s.faces.heading,
     size: 26,
