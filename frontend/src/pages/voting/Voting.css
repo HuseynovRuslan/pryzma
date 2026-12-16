@@ -440,6 +440,8 @@
   display: grid;
   place-items: center;
   border: 2px solid var(--ink);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
   background: var(--paper);
   padding: var(--s-4);
 }
@@ -531,6 +533,7 @@
   gap: 2px;
   padding: var(--s-4);
   border: 2px solid var(--ink);
+  border-radius: var(--radius-lg);
   background: var(--paper);
 }
 
@@ -582,7 +585,9 @@
   gap: var(--s-3);
   padding: var(--s-4) var(--s-5) max(var(--s-5), env(safe-area-inset-bottom));
   background: var(--paper);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  box-shadow: var(--shadow-lg);
   border-bottom: none;
 }
 
@@ -754,7 +759,8 @@
   }
 
   .vdlg__box {
-    border-bottom: 2px solid var(--ink);
+    border-bottom: 1px solid var(--border-soft);
+    border-radius: var(--radius-xl);
     padding-bottom: var(--s-5);
   }
 

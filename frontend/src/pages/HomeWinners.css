@@ -82,7 +82,7 @@
 
 .hw-choice {
   padding: clamp(var(--s-4), 3vw, var(--s-6));
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 
 .hw-choice--jury {
@@ -314,7 +314,7 @@
   margin-top: clamp(1.5rem, 3vw, 2.5rem);
   padding: var(--s-4) var(--s-5);
   border-left: 4px solid var(--saffron);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--paper-raised);
   box-shadow: 0 1px 3px rgb(14 31 35 / 4%);
 }

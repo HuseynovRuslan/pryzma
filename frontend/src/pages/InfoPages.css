@@ -1,6 +1,6 @@
 .howto {
   display: grid;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--border-soft);
 }
 
 .howto__step {
@@ -8,7 +8,7 @@
   grid-template-columns: clamp(56px, 12vw, 160px) minmax(0, 1fr);
   gap: var(--s-4);
   padding-block: var(--s-6);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border-soft);
 }
 
 .howto__n {
@@ -46,7 +46,8 @@
   margin-bottom: var(--s-6);
   padding: var(--s-4) var(--s-5);
   border-left: 4px solid var(--saffron);
-  background: var(--paper-raised);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
 }
 
 .legal__sections {
@@ -149,6 +150,7 @@
   gap: var(--s-3);
   padding: var(--s-6);
   border-left: 4px solid var(--success);
+  border-radius: var(--radius-md);
   background: var(--success-soft);
 }
 

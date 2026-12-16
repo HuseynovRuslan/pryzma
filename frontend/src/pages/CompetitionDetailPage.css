@@ -44,7 +44,8 @@
   gap: var(--s-6);
   padding-top: var(--s-5);
   padding-bottom: clamp(var(--s-7), 5vw, var(--s-9));
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--spectrum) left bottom / clamp(56px, 8vw, 96px) 3px no-repeat;
 }
 
 .comp__tags {
@@ -275,9 +276,19 @@
 
 .prizes__item {
   display: grid;
+  align-content: start;
   gap: var(--s-1);
-  padding-top: var(--s-4);
-  border-top: 2px solid var(--ink);
+  padding: var(--s-5);
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-top: 3px solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.prizes__item:first-child {
+  border-top-color: var(--accent);
+  box-shadow: var(--shadow-sm);
 }
 
 .prizes__award {
@@ -331,7 +342,10 @@
 .comp__poster {
   max-width: min(100%, 520px);
   margin-inline: auto;
+  overflow: hidden;
   border-bottom: 5px solid var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .comp__poster img {
@@ -453,20 +467,25 @@
 
 /* ---- Participation panel ---- */
 
-/* The one surface the page keeps: the action, held at the top of the column. A rule rather than a full border,
-   so it reads as part of the page and not as a widget dropped on it. */
+/* The one surface the page keeps: the action, held at the top of the column — a raised card with the prism's
+   spectrum along its top edge, so the eye finds the way in before anything else in the margin. */
 .panel {
   display: grid;
   gap: var(--s-4);
-  padding-top: var(--s-5);
-  border-top: 2px solid var(--ink);
+  padding: var(--s-5);
+  background:
+    var(--spectrum) top / 100% 3px no-repeat,
+    var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .panel__choice {
   display: grid;
   gap: var(--s-1);
   padding-bottom: var(--s-4);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .panel__choice-label {
@@ -502,7 +521,7 @@
   gap: var(--s-3);
   margin: 0;
   padding-top: var(--s-4);
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--hairline);
   font-size: var(--fs-200);
 }
 
@@ -554,6 +573,7 @@
   margin-top: var(--s-6);
   padding: var(--s-5);
   border-left: 6px solid var(--ink);
+  border-radius: var(--radius-lg);
   background: var(--stone);
 }
 
@@ -643,19 +663,24 @@
 
 .comp-steps__item {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
-  column-gap: var(--s-3);
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  column-gap: var(--s-4);
   row-gap: 2px;
 }
 
 .comp-steps__n {
   grid-row: span 2;
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
   font-family: var(--font-display);
-  font-size: var(--fs-600);
-  font-weight: 860;
-  font-stretch: 62%;
+  font-size: var(--fs-500);
+  font-weight: 800;
   line-height: 1;
-  color: var(--accent);
 }
 
 .comp-steps__name {
@@ -769,8 +794,12 @@
   align-items: center;
   margin-top: var(--s-6);
   padding: var(--s-5);
-  border: 2px solid var(--ink);
-  background: var(--paper-raised);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  background:
+    var(--spectrum) top / 100% 3px no-repeat,
+    var(--surface);
+  box-shadow: var(--shadow-md);
 }
 
 .comp-voting__eyebrow {

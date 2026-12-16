@@ -21,7 +21,7 @@
   background: var(--vr-ivory);
   color: var(--vr-ink);
   border: 1px solid var(--vr-line);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
 }
 
 .vreview {
@@ -168,7 +168,7 @@
   padding: var(--s-3) var(--s-4);
   background: var(--vr-ivory-raised);
   border: 1px solid var(--vr-line);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 
 .vreview__total dt {

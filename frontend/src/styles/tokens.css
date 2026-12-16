@@ -87,6 +87,37 @@
   --t-med: 260ms;
 
   --focus: 0 0 0 2px var(--paper), 0 0 0 4.5px var(--ink);
+
+  /*
+    PRIZMA refresh (December 2026): the same palette and faces, softer surfaces, and one signature taken from the
+    logo itself — the spectrum its glass prism splits light into. The spectrum is decoration only (rules, marks,
+    numbers that are aria-hidden); text never sits on it, so contrast is still carried by ink on paper.
+    The older --r-1 / --r-2 above stay as they were: the admin panel draws with them.
+  */
+  --spectrum: linear-gradient(90deg, #2f6bff 0%, #7a4dff 26%, #e0457b 52%, #f47a20 76%, #f6c22b 100%);
+  --spectrum-soft: linear-gradient(90deg, #2f6bff1f 0%, #7a4dff1f 26%, #e0457b1f 52%, #f47a201f 76%, #f6c22b1f 100%);
+
+  --surface: #ffffff;
+  --surface-sunken: #eceee8;
+  --border-soft: #e2e5dd;
+  --hairline: #eaece6;
+  --terracotta: #c26d45;
+  --peach: #ffdbcd;
+  --on-peach: #76330f;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgb(16 38 43 / 5%);
+  --shadow-sm: 0 1px 2px rgb(16 38 43 / 4%), 0 6px 16px -8px rgb(16 38 43 / 10%);
+  --shadow-md: 0 2px 4px rgb(16 38 43 / 4%), 0 18px 36px -14px rgb(16 38 43 / 18%);
+  --shadow-lg: 0 4px 8px rgb(16 38 43 / 4%), 0 32px 64px -24px rgb(16 38 43 / 28%);
+
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --t-slow: 480ms;
 }
 
 @media (min-width: 1024px) {

@@ -36,6 +36,11 @@
   /* Only shows where an artwork is not 3:4: a mount behind the poster, never a card around it. */
   background: var(--stone);
   border-bottom: 5px solid var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition:
+    box-shadow var(--t-med) var(--ease-out),
+    translate var(--t-med) var(--ease-out);
   /* The drawn fallback paints at z-index -1; without its own stacking context it would fall behind this field. */
   isolation: isolate;
 }
@@ -49,9 +54,17 @@
   transition: transform 500ms var(--ease-out);
 }
 
+.poster-card__link:hover .poster-card__stage {
+  box-shadow: var(--shadow-lg);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .poster-card__link:hover .poster-card__art {
     transform: scale(1.015);
+  }
+
+  .poster-card__link:hover .poster-card__stage {
+    translate: 0 -4px;
   }
 }
 
@@ -143,17 +156,38 @@
 .poster-card__cta {
   display: inline-flex;
   align-items: center;
+  gap: var(--s-3);
   min-height: 48px;
   margin-top: var(--s-1);
   padding-inline: var(--s-6);
+  border-radius: var(--radius-md);
   background: var(--ink);
   color: var(--paper);
   font-weight: 640;
-  transition: background var(--t-fast) var(--ease-out);
+  transition:
+    background var(--t-fast) var(--ease-out),
+    box-shadow var(--t-med) var(--ease-out);
+}
+
+.poster-card__cta::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: translate var(--t-med) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .poster-card__link:hover .poster-card__cta::after {
+    translate: 3px 0;
+  }
 }
 
 .poster-card__link:hover .poster-card__cta {
   background: var(--ink-hover);
+  box-shadow: var(--shadow-md);
 }
 
 /* ---- The grid the cards stand in ---- */

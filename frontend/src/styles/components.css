@@ -8,7 +8,7 @@
   min-height: 48px;
   padding: 0 var(--s-5);
   border: 1.5px solid var(--ink);
-  border-radius: var(--r-1);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--ink);
   font-family: var(--font-text);
@@ -22,7 +22,8 @@
     background-color var(--t-fast),
     color var(--t-fast),
     border-color var(--t-fast),
-    transform var(--t-fast);
+    box-shadow var(--t-med) var(--ease-out),
+    transform var(--t-med) var(--ease-out);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -50,6 +51,19 @@
 .btn--primary:hover {
   background: var(--ink-hover);
   border-color: var(--ink-hover);
+  box-shadow: var(--shadow-md);
+}
+
+/* The primary action lifts a little under the pointer; pressing it puts it back down. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .btn--primary:hover {
+    transform: translateY(-1px);
+  }
+
+  .btn--primary:active {
+    transform: translateY(1px);
+    box-shadow: var(--shadow-xs);
+  }
 }
 
 .btn--on-accent {
@@ -130,8 +144,8 @@
   min-height: 52px;
   padding: 0 var(--s-4);
   border: 1.5px solid var(--line);
-  border-radius: var(--r-1);
-  background: var(--paper-raised);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   color: var(--ink);
   /* 16px minimum stops iOS Safari from zooming into fields */
   font-size: max(16px, var(--fs-300));
@@ -175,7 +189,7 @@
   min-height: 40px;
   padding: 0 var(--s-3);
   border: 0;
-  border-radius: var(--r-1);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink-2);
   font-size: var(--fs-200);
@@ -203,8 +217,8 @@
   height: 24px;
   margin: 0;
   border: 1.5px solid var(--ink);
-  border-radius: var(--r-1);
-  background: var(--paper-raised);
+  border-radius: 6px;
+  background: var(--surface);
   display: grid;
   place-content: center;
   cursor: pointer;
@@ -237,6 +251,7 @@
   gap: var(--s-1);
   padding: var(--s-4);
   border-left: 4px solid var(--danger);
+  border-radius: var(--radius-sm);
   background: var(--danger-soft);
   color: var(--ink);
   font-size: var(--fs-200);
@@ -364,6 +379,7 @@
 }
 
 .skeleton {
+  border-radius: var(--radius-lg);
   background: linear-gradient(90deg, var(--stone) 0%, var(--stone-2) 50%, var(--stone) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
@@ -384,6 +400,8 @@
   justify-items: start;
   padding: var(--s-7) var(--s-6);
   border: 1.5px dashed var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
 }
 
 .empty h3 {
@@ -438,8 +456,8 @@
   gap: var(--s-3) var(--s-4);
   padding: var(--s-4);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--paper-raised);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 
 .auth-first p {
@@ -546,6 +564,7 @@
   gap: 0.5em;
   width: fit-content;
   padding: 0.3em 0.75em 0.3em 0.6em;
+  border-radius: var(--radius-pill);
   background: var(--ink);
   color: var(--paper);
   font-family: var(--font-display);
@@ -599,8 +618,11 @@
   justify-content: space-between;
   gap: var(--s-4);
   padding: var(--s-3) var(--gutter) max(var(--s-3), env(safe-area-inset-bottom));
-  background: var(--paper);
-  border-top: 2px solid var(--ink);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+  border-top: 1px solid var(--border-soft);
+  box-shadow: 0 -12px 32px -18px rgb(16 38 43 / 30%);
   transition:
     transform 220ms ease,
     visibility 0s linear 0s;
