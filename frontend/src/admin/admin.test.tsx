@@ -48,6 +48,8 @@ const adminApi = vi.hoisted(() => ({
   submissions: vi.fn(),
   submission: vi.fn(),
   submissionStatus: vi.fn(),
+  competitionStatus: vi.fn(),
+  projectStatus: vi.fn(),
   addNote: vi.fn(),
   result: vi.fn(),
   selectWinner: vi.fn(),
@@ -1246,6 +1248,55 @@ describe('demo content in the admin', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Bəli, sil' }))
     await waitFor(() => expect(within(panel).queryByRole('img')).not.toBeInTheDocument())
     expect(adminApi.removeCompetitionCover).toHaveBeenCalledWith(5)
+  })
+
+  const openStatus = async () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/competitions/5']}>
+        <Routes>
+          <Route path="/admin/competitions/:id" element={<CompetitionEditPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    return (await screen.findByRole('heading', { name: 'Status' })).closest('section')!
+  }
+
+  it('publishes a draft project together with its competition, in one step', async () => {
+    adminApi.competition
+      .mockResolvedValueOnce(competition({ projectName: 'Brend dizaynı', projectStatus: 'Draft' }))
+      .mockResolvedValueOnce(competition({ status: 'Published', projectStatus: 'Published' }))
+    adminApi.projects.mockResolvedValue([{ id: 2, name: 'Brend dizaynı', status: 'Draft' }])
+    adminApi.competitionStatus.mockResolvedValue(competition({ status: 'Published', projectStatus: 'Draft' }))
+    adminApi.projectStatus.mockResolvedValue({ id: 2, status: 'Published' })
+    const panel = await openStatus()
+
+    expect(within(panel).getByText('«Brend dizaynı» layihəsi hələ qaralamadır: «Dərc et» onu da dərc edəcək.')).toBeInTheDocument()
+    expect(within(panel).getByText('Son təqdim tarixi yazılmayıb: qəbul siz bağlayana qədər açıq qalacaq.')).toBeInTheDocument()
+    await userEvent.click(within(panel).getByRole('button', { name: 'Dərc et' }))
+    await userEvent.click(within(panel).getByRole('button', { name: 'Bəli, layihə ilə birlikdə dərc et' }))
+
+    await waitFor(() => expect(adminApi.projectStatus).toHaveBeenCalledWith(2, 'Published'))
+    expect(adminApi.competitionStatus).toHaveBeenCalledWith(5, 'Published')
+    // The competition first: its own checks decide whether anything is published at all.
+    expect(adminApi.competitionStatus.mock.invocationCallOrder[0]).toBeLessThan(adminApi.projectStatus.mock.invocationCallOrder[0])
+    expect(await within(panel).findByRole('button', { name: 'Qəbulu bağla' })).toBeInTheDocument()
+    expect(within(panel).queryByText(/Layihə dərc olunmayıb/)).not.toBeInTheDocument()
+  })
+
+  it('leaves a published project alone, and publishes nothing when the competition is refused', async () => {
+    adminApi.competition.mockResolvedValue(competition())
+    adminApi.projects.mockResolvedValue([{ id: 2, name: 'Laçın', status: 'Published' }])
+    adminApi.competitionStatus.mockRejectedValueOnce(
+      new ApiError(400, 'Validation failed', { status: ['Təqdimat formasında ən azı bir aktiv sahə olmalıdır.'] }),
+    )
+    const panel = await openStatus()
+
+    expect(within(panel).queryByText(/onu da dərc edəcək/)).not.toBeInTheDocument()
+    await userEvent.click(within(panel).getByRole('button', { name: 'Dərc et' }))
+    await userEvent.click(within(panel).getByRole('button', { name: 'Bəli, dərc et' }))
+
+    expect(await screen.findByText('Təqdimat formasında ən azı bir aktiv sahə olmalıdır.')).toBeInTheDocument()
+    expect(adminApi.projectStatus).not.toHaveBeenCalled()
   })
 
   it('marks a demo competition in its header', async () => {

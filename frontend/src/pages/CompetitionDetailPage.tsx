@@ -10,9 +10,11 @@ import { PageError, PageLoading } from '../components/PageState'
 import { PhaseStatus } from '../components/Status'
 import { ReviewStatus } from '../components/voting/VotingReview'
 import { campaignFor } from '../content/campaigns'
+import { competitionExtras, type CompetitionTemplate } from '../content/competitionExtras'
 import { entrySteps } from '../content/steps'
 import { accentVars } from '../lib/accent'
 import { track } from '../lib/analytics'
+import { parseCriteria } from '../lib/criteria'
 import { daysLeft, formatDate, formatDayMonth, formatTime, shortCompetitionTitle } from '../lib/format'
 import { usePlatform } from '../platform/context'
 import { formatPrizeFund, parsePrizes, prizeFund } from '../lib/prizes'
@@ -102,6 +104,75 @@ function Prizes({ text }: { text: string }) {
 }
 
 /**
+ * What the entries are judged on. A paragraph of "name — question — N bal" lines is set as a table, the points
+ * beside each criterion; any other paragraph stays as the admin wrote it (see lib/criteria).
+ */
+function JudgingCriteria({ text }: { text: string }) {
+  const parts = parseCriteria(text)
+  if (!parts.some((part) => part.kind === 'table')) return <Paragraphs text={text} />
+  return (
+    <div className="criteria">
+      {parts.map((part, i) =>
+        part.kind === 'text' ? (
+          <p key={i} className="prose">
+            {part.text}
+          </p>
+        ) : (
+          <table key={i} className="criteria__table">
+            <thead>
+              <tr>
+                <th scope="col">Meyar</th>
+                <th scope="col" className="criteria__points">
+                  Bal
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {part.rows.map((row) => (
+                <tr key={row.name}>
+                  <th scope="row">
+                    <span className="criteria__name">{row.name}</span>
+                    <span className="criteria__question">{row.question}</span>
+                  </th>
+                  <td className="criteria__points tabular">{row.points}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ),
+      )}
+    </div>
+  )
+}
+
+/** The template every participant fills in: how it works, the file to download, and its pages in their order. */
+function Template({ template }: { template: CompetitionTemplate }) {
+  return (
+    <div className="template">
+      <Paragraphs text={template.intro} />
+      <p>
+        <a className="btn btn--primary" href={template.file.href} download>
+          {template.file.label}
+        </a>
+      </p>
+      <div className="template__pages">
+        <h3 className="template__pages-title">Şablonun səhifələri</h3>
+        <ol role="list" className="template__list">
+          {template.pages.map((page, i) => (
+            <li key={page} className="template__page">
+              <span className="template__n tabular" aria-hidden="true">
+                {i + 1}
+              </span>
+              {page}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  )
+}
+
+/**
  * A section of the page: a heading and its text. On a phone the long ones fold away behind their heading, so the
  * reader who came to enter is not made to scroll through the rules first — and the reader who wants them opens one.
  */
@@ -173,6 +244,11 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
   const campaign = c.isAcceptingSubmissions ? campaignFor(c.slug) : null
   // Somebody who arrived through the ad has no list of competitions behind them to go back to.
   const arrivedByAd = campaign !== null && pathname === campaign.path
+  // This competition's own steps, template and panel lines, where it has any; null for every other page.
+  const extra = competitionExtras(c.slug)
+  const steps = extra?.steps ?? entrySteps
+  const reassurance = campaign?.reassurance ?? extra?.reassurance ?? []
+  const templateFile = extra?.template?.file
 
   // Once per competition — StrictMode's second run in development finds the ref already set.
   const viewed = useRef<string>(null)
@@ -345,16 +421,23 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
 
             {canEnter && (
               <div className="comp__head-cta" ref={heroCtaRef}>
-                <button
-                  type="button"
-                  className="btn btn--primary btn--lg comp__cta"
-                  onClick={() => participate('hero')}
-                >
-                  {cta}
-                </button>
-                {campaign && campaign.reassurance.length > 0 && (
+                <div className="comp__cta-row">
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--lg comp__cta"
+                    onClick={() => participate('hero')}
+                  >
+                    {cta}
+                  </button>
+                  {templateFile && (
+                    <a className="btn btn--lg comp__cta-alt" href={templateFile.href} download>
+                      Şablonu yüklə
+                    </a>
+                  )}
+                </div>
+                {reassurance.length > 0 && (
                   <ul role="list" className="comp__reassure">
-                    {campaign.reassurance.map((line) => (
+                    {reassurance.map((line) => (
                       <li key={line}>{line}</li>
                     ))}
                   </ul>
@@ -445,7 +528,7 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
               Necə iştirak etməli?
             </h2>
             <ol role="list" className="comp-steps__list">
-              {entrySteps.map((s, i) => (
+              {steps.map((s, i) => (
                 <li key={s.title} className="comp-steps__item">
                   <span className="comp-steps__n tabular" aria-hidden="true">
                     {i + 1}
@@ -499,6 +582,12 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
               </Block>
             )}
 
+            {extra?.template && (
+              <Block id="template" title="Şablon">
+                <Template template={extra.template} />
+              </Block>
+            )}
+
             {/* The long texts: open on a wide screen, folded on a phone. */}
             <div className="comp__details">
               {c.requirements && (
@@ -507,15 +596,23 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
                 </Block>
               )}
 
-              {c.rules && (
+              {(c.rules || extra?.conditions) && (
                 <Block id="rules" title="Qaydalar" folded={phone}>
-                  <Paragraphs text={c.rules} />
+                  {c.rules && <Paragraphs text={c.rules} />}
+                  {extra?.conditions && (
+                    <p className="conditions">
+                      <span className="conditions__note">Müsabiqənin bütün şərtləri bir sənəddə:</span>
+                      <a className="btn" href={extra.conditions.href} download>
+                        {extra.conditions.label}
+                      </a>
+                    </p>
+                  )}
                 </Block>
               )}
 
               {c.judgingCriteria && (
                 <Block id="judging" title="Qiymətləndirmə meyarları" folded={phone}>
-                  <Paragraphs text={c.judgingCriteria} />
+                  <JudgingCriteria text={c.judgingCriteria} />
                 </Block>
               )}
 
@@ -551,7 +648,8 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
                   İştirak etməyə hazırsınız?
                 </h2>
                 <p className="comp-final__text">
-                  Nominasiyanı seçin, işinizi və izahını yükləyin. Göndərdikdən sonra istinad nömrəsi alırsınız.
+                  {extra?.finalText ??
+                    'Nominasiyanı seçin, işinizi və izahını yükləyin. Göndərdikdən sonra istinad nömrəsi alırsınız.'}
                 </p>
                 <button type="button" className="btn btn--primary btn--lg" onClick={() => participate('final')}>
                   {cta}
@@ -590,7 +688,7 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
                 <p className="panel__closed">{closedMessage}</p>
               )}
 
-              {(c.endDate || c.maxSubmissionsPerUser) && (
+              {(c.endDate || c.maxSubmissionsPerUser || (extra?.panelFacts?.length ?? 0) > 0) && (
                 <dl className="panel__facts">
                   {c.endDate && (
                     <div>
@@ -604,6 +702,12 @@ function CompetitionView({ competition: c, reload }: { competition: CompetitionD
                       <dd>ən çox {c.maxSubmissionsPerUser} təklif</dd>
                     </div>
                   )}
+                  {extra?.panelFacts?.map((fact) => (
+                    <div key={fact.label}>
+                      <dt>{fact.label}</dt>
+                      <dd>{fact.value}</dd>
+                    </div>
+                  ))}
                 </dl>
               )}
             </div>

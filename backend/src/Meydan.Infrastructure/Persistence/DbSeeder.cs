@@ -51,6 +51,8 @@ public sealed class DbSeeder(
     public const string SymbolsCompetitionSlug = "novxani-ve-emircanin-simvollari";
     public const string NovxaniCompetitionSlug = "novxaninin-simvolu";
     public const string EmircanCompetitionSlug = "emircanin-simvolu";
+    public const string BrandDesignProjectSlug = "brend-dizayni";
+    public const string BildircinCompetitionSlug = "bildircin-brendbook";
 
     /// <summary>
     /// The umbrella project's own line under its tile. A label, not a sentence, so it carries no full stop —
@@ -81,6 +83,7 @@ public sealed class DbSeeder(
             await RunStepAsync("2026-09-21-abseron-symbols", SeedAbseronProjectAsync, ct);
             await RunStepAsync("2026-09-21-settlement-competitions", SeedSettlementCompetitionsAsync, ct);
             await RunStepAsync("2026-09-21-launch-readiness", SeedLaunchReadinessAsync, ct);
+            await RunStepAsync("2026-12-15-bildircin-brendbook", SeedBildircinCompetitionAsync, ct);
         }
         // Outside the launch-content gate on purpose: the platform's own lines exist on every deployment, and the
         // competition part simply finds nothing where those rows were never seeded.
@@ -337,6 +340,119 @@ public sealed class DbSeeder(
                          + "Xilə-buta. Bunlar yalnız istiqamətdir — heç biri məcburi deyil.",
             SortOrder: 2), ct);
 
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// The "Bildirçin" brandbook competition and its own project "Brend dizaynı" (which carries the page's colour and
+    /// its tag). Both are written as drafts: nothing appears in a list, on the home page or at its address until an
+    /// admin publishes the project and the competition. A project or competition that already exists under the same
+    /// slug is left exactly as it is — so is every other project and competition.
+    /// </summary>
+    private async Task SeedBildircinCompetitionAsync(CancellationToken ct)
+    {
+        if (await db.Competitions.AnyAsync(c => c.Slug == BildircinCompetitionSlug, ct))
+            return;
+
+        var project = await db.Projects.FirstOrDefaultAsync(p => p.Slug == BrandDesignProjectSlug, ct);
+        if (project is null)
+        {
+            project = new Project
+            {
+                Name = BildircinCompetitionContent.ProjectName,
+                Slug = BrandDesignProjectSlug,
+                ShortDescription = BildircinCompetitionContent.ProjectShortDescription,
+                AccentColor = BildircinCompetitionContent.ProjectAccentColor,
+                Status = ProjectStatus.Draft,
+                SortOrder = 2,
+            };
+            db.Projects.Add(project);
+            await db.SaveChangesAsync(ct);
+        }
+
+        var competition = new Competition
+        {
+            ProjectId = project.Id,
+            Title = BildircinCompetitionContent.Title,
+            Slug = BildircinCompetitionSlug,
+            ShortDescription = BildircinCompetitionContent.ShortDescription,
+            Description = BildircinCompetitionContent.Description,
+            Requirements = BildircinCompetitionContent.Requirements,
+            Rules = BildircinCompetitionContent.Rules,
+            JudgingCriteria = BildircinCompetitionContent.JudgingCriteria,
+            UsageTerms = BildircinCompetitionContent.UsageTerms,
+            Prize = BildircinCompetitionContent.Prize,
+            StartDate = BildircinCompetitionContent.StartDate,
+            // The organiser enters the deadline in the admin panel (Son təqdim tarixi) before publishing; the
+            // page shows the date only once it is set, and no text repeats it.
+            EndDate = null,
+            // Not decided yet: the row stays off the page until an admin sets it.
+            ResultsAnnouncedOn = null,
+            MaxSubmissionsPerUser = 1,
+            Status = CompetitionStatus.Draft,
+            HasCategories = false,
+            SortOrder = 1,
+        };
+        db.Competitions.Add(competition);
+        await db.SaveChangesAsync(ct);
+
+        competition.Fields.Add(new CompetitionField
+        {
+            Key = "title", Label = "İşin adı", FieldType = CompetitionFieldType.ShortText,
+            IsRequired = true, IsSubmissionTitle = true, IsPublicAfterResults = true, SortOrder = 1,
+            OptionsJson = """{"maxLength":150}""",
+        });
+        competition.Fields.Add(new CompetitionField
+        {
+            Key = "idea", Label = "Brend ideyası", FieldType = CompetitionFieldType.LongText,
+            IsRequired = true, IsPublicAfterResults = true, SortOrder = 2,
+            HelpText = BildircinCompetitionContent.IdeaHelp,
+        });
+        competition.Fields.Add(new CompetitionField
+        {
+            Key = "colors", Label = "Rəng kodları", FieldType = CompetitionFieldType.ShortText,
+            IsRequired = true, SortOrder = 3, OptionsJson = """{"maxLength":200}""",
+            HelpText = BildircinCompetitionContent.ColorsHelp,
+        });
+        competition.Fields.Add(new CompetitionField
+        {
+            Key = "fonts", Label = "Şriftlər", FieldType = CompetitionFieldType.ShortText,
+            IsRequired = true, SortOrder = 4, OptionsJson = """{"maxLength":150}""",
+            HelpText = BildircinCompetitionContent.FontsHelp,
+        });
+        // A team's other members, as names only: they are not accounts, and never public.
+        competition.Fields.Add(new CompetitionField
+        {
+            Key = "team", Label = "Komanda üzvləri", FieldType = CompetitionFieldType.LongText,
+            IsRequired = false, SortOrder = 5, OptionsJson = """{"maxLength":300}""",
+            HelpText = BildircinCompetitionContent.TeamHelp,
+        });
+        competition.Fields.Add(new CompetitionField
+        {
+            Key = "brandbook", Label = "Brendbook", FieldType = CompetitionFieldType.File,
+            IsRequired = true, IsPublicAfterResults = true, SortOrder = 6,
+            OptionsJson = BildircinCompetitionContent.OneFile("pdf"),
+            HelpText = BildircinCompetitionContent.BrandbookHelp,
+        });
+        competition.Fields.Add(new CompetitionField
+        {
+            Key = "logo", Label = "Loqo", FieldType = CompetitionFieldType.File,
+            IsRequired = true, IsPublicAfterResults = true, SortOrder = 7,
+            OptionsJson = BildircinCompetitionContent.OneFile("png"),
+            HelpText = BildircinCompetitionContent.LogoHelp,
+        });
+        competition.Fields.Add(new CompetitionField
+        {
+            Key = "cover", Label = "Üz qabığı", FieldType = CompetitionFieldType.File,
+            IsRequired = true, IsPublicAfterResults = true, SortOrder = 8,
+            OptionsJson = BildircinCompetitionContent.OneFile("png", "jpeg"),
+            HelpText = BildircinCompetitionContent.CoverHelp,
+        });
+        competition.Fields.Add(new CompetitionField
+        {
+            Key = "notes", Label = "Əlavə qeyd", FieldType = CompetitionFieldType.LongText,
+            IsRequired = false, SortOrder = 9,
+        });
         await db.SaveChangesAsync(ct);
     }
 

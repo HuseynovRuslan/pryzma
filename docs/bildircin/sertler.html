@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<!--
+  The «Bildirçin» competition's conditions, as the PDF the competition page offers under «Qaydalar»
+  (frontend/public/files/bildircin/Bildircin_brendbook_musabiqesi.pdf). It says what the page says: keep the two
+  in step. The deadline is deliberately not written here: the organiser sets it in the admin panel, and the PDF
+  sends the reader to the page for it.
+
+  Fonts are the site's own, from frontend/node_modules (run npm install in frontend first). To rebuild the PDF,
+  from the repository root (Windows):
+
+    "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu ^
+      --no-pdf-header-footer --print-to-pdf="frontend\public\files\bildircin\Bildircin_brendbook_musabiqesi.pdf" ^
+      "file:///%CD:\=/%/docs/bildircin/sertler.html"
+-->
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>«Bildirçin» brendbook müsabiqəsi — şərtlər və qaydalar</title>
+<style>
+  @font-face {
+    font-family: 'Archivo';
+    src: url('../../frontend/node_modules/@fontsource-variable/archivo/files/archivo-latin-ext-standard-normal.woff2') format('woff2-variations');
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0;
+  }
+  @font-face {
+    font-family: 'Archivo';
+    src: url('../../frontend/node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2') format('woff2-variations');
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-family: 'Schibsted Grotesk';
+    src: url('../../frontend/node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-ext-wght-normal.woff2') format('woff2-variations');
+    font-weight: 400 900;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0;
+  }
+  @font-face {
+    font-family: 'Schibsted Grotesk';
+    src: url('../../frontend/node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2') format('woff2-variations');
+    font-weight: 400 900;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+
+  :root {
+    --ink: #10262b;
+    --ink-2: #3e5157;
+    --line: #c3c8bf;
+    --accent: #a04a1c;
+    --tint: #f6efe9;
+  }
+
+  @page {
+    size: A4;
+    margin: 20mm 20mm 22mm;
+    @bottom-left {
+      content: 'PRYZMA.AZ · «Bildirçin» brendbook müsabiqəsi';
+      font: 8pt 'Schibsted Grotesk', sans-serif;
+      color: #6b7a7e;
+      border-top: 0.5pt solid #c3c8bf;
+      vertical-align: top;
+      padding-top: 3mm;
+    }
+    @bottom-right {
+      content: counter(page) ' / ' counter(pages);
+      font: 8pt 'Schibsted Grotesk', sans-serif;
+      color: #6b7a7e;
+      border-top: 0.5pt solid #c3c8bf;
+      vertical-align: top;
+      padding-top: 3mm;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font: 10pt/1.45 'Schibsted Grotesk', sans-serif;
+    color: var(--ink);
+  }
+
+  .kicker {
+    margin: 0 0 2mm;
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    margin: 0 0 2mm;
+    font: 800 27pt/1.05 'Archivo', sans-serif;
+    font-stretch: 78%;
+    word-spacing: 0.1em;
+  }
+  .meta { margin: 0 0 5mm; font-size: 9.5pt; color: var(--ink-2); }
+  .lede { margin: 0 0 4mm; font-size: 11pt; }
+
+  h2 {
+    margin: 6.5mm 0 2.5mm;
+    padding-bottom: 1.5mm;
+    border-bottom: 1.2pt solid var(--accent);
+    font: 800 15pt/1.15 'Archivo', sans-serif;
+    font-stretch: 85%;
+    word-spacing: 0.1em;
+    break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; }
+  b { font-weight: 700; }
+
+  table { width: 100%; border-collapse: collapse; margin: 0 0 3mm; font-size: 9.5pt; }
+  th, td { padding: 1.35mm 2.5mm; text-align: left; vertical-align: top; border-bottom: 0.5pt solid var(--line); }
+  thead th { background: var(--tint); font-weight: 700; }
+  tr { break-inside: avoid; }
+  .facts th { width: 30%; background: var(--tint); font-weight: 700; }
+  .n { width: 8%; }
+  .num { text-align: right; width: 9%; font-variant-numeric: tabular-nums; }
+  .pages td:first-child, .when { white-space: nowrap; }
+
+  ol, ul { margin: 0 0 3mm; padding-left: 0; list-style: none; }
+  li { margin-bottom: 0.8mm; }
+  ol { counter-reset: n; }
+  ol li { counter-increment: n; position: relative; padding-left: 6mm; }
+  ol li::before { content: counter(n) '.'; position: absolute; left: 0; font-weight: 700; color: var(--accent); }
+  ul.rules { list-style: none; padding-left: 0; }
+  ul.rules li { position: relative; padding-left: 5mm; }
+  ul.rules li::before { content: '•'; position: absolute; left: 1mm; color: var(--accent); font-weight: 700; }
+
+  .check { list-style: none; padding: 0; }
+  .check li {
+    display: flex; gap: 3mm; align-items: flex-start;
+    margin: 0; padding: 1.6mm 0; border-bottom: 0.5pt solid var(--line);
+  }
+  .check li::before {
+    content: ''; flex: none; width: 3.6mm; height: 3.6mm; margin-top: 0.6mm;
+    border: 0.8pt solid var(--ink-2); border-radius: 0.8mm;
+  }
+  .keep { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<p class="kicker">PRYZMA.AZ · Şərtlər və qaydalar</p>
+<h1>«Bildirçin» brendbook müsabiqəsi</h1>
+<p class="meta">Qəbul 15.12.2026-da başlayır · Son tarix pryzma.az-da müsabiqə səhifəsində göstərilir · Müraciət: pryzma.az</p>
+
+<p class="lede">Yeni açılacaq «Bildirçin» fast food brendi üçün brendbook hazırlayın. Qalib iş brendin rəsmi görünüşü olacaq: qutularda, stəkanlarda, işçi formasında və fasadda istifadə ediləcək.</p>
+
+<table class="facts">
+  <tr><th>Mükafat</th><td>1-ci yer 500 AZN, 2-ci yer 300 AZN, 3-cü yer 200 AZN. Hər qalibə sertifikat.</td></tr>
+  <tr><th>Kim iştirak edə bilər</th><td>Hər kəs. Peşəkar olmaq şərt deyil. 3 nəfərədək komanda ilə də olar.</td></tr>
+  <tr><th>İş sayı</th><td>Hər iştirakçı və ya komanda 1 iş göndərir.</td></tr>
+  <tr><th>Son tarix</th><td>pryzma.az-da, müsabiqə səhifəsində göstərilir.</td></tr>
+  <tr><th>Nəticə</th><td>pryzma.az-da elan olunacaq.</td></tr>
+</table>
+
+<h2>1. Brendbook nədir</h2>
+<p><b>Brendbook brendin istifadə təlimatıdır.</b> Loqo, rənglər, şriftlər və onların harada, necə işlədiləcəyi bir sənəddə yazılır. Məqsəd budur: kim hazırlasa, brend hər yerdə eyni görünsün.</p>
+<p><b>Misal.</b> Futbol komandasının forması, emblemi və nömrələrin şrifti hər oyunda eynidir. Bu qaydalar yazılmasaydı, hər tikişçi formanı öz bildiyi kimi tikərdi. Brendbook həmin yazılı qaydalardır.</p>
+
+<h2>2. Nə etməlisiniz</h2>
+<ol>
+  <li>pryzma.az-dan şablonu yükləyin. Şablon 18 səhifədir: PowerPoint, Google Slides və Canva-da açılır.</li>
+  <li>«Bildirçin» üçün loqo, rənglər və şriftlər yaradın.</li>
+  <li>Şablonun 18 səhifəsini doldurun. 8–17-ci səhifələrdə boş məhsullar var: burger qutusu, stəkan, paket, işçi forması və s. Loqonu onların üstünə qoyun, istəsəniz rəngini dəyişin.</li>
+  <li>Hazır işi PDF kimi saxlayın.</li>
+  <li>pryzma.az-dan göndərin.</li>
+</ol>
+
+<h2>3. Şablonun səhifələri</h2>
+<table class="pages">
+  <thead><tr><th class="n">№</th><th>Səhifə</th><th>Nə etməli</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Üz qabığı</td><td>Brendin adı və loqo</td></tr>
+    <tr><td>2</td><td>Brend ideyası</td><td>Brend nəyi ifadə edir (ən çox 80 söz) və 3–5 açar söz</td></tr>
+    <tr><td>3</td><td>Əsas loqo</td><td>Ağ fonda, tam rəngli loqo</td></tr>
+    <tr><td>4</td><td>Loqo variantları</td><td>Sadə ikon və birrəngli variant</td></tr>
+    <tr><td>5</td><td>Qoruyucu sahə</td><td>Loqonun ətrafındakı boş sahə və ən kiçik ölçüsü</td></tr>
+    <tr><td>6</td><td>Rənglər</td><td>Ən çox 5 rəng, HEX və CMYK kodları ilə</td></tr>
+    <tr><td>7</td><td>Şriftlər</td><td>Ən çox 2 şrift</td></tr>
+    <tr><td>8</td><td>Burger qutusu</td><td>Loqonu boş qutunun üstünə qoyun</td></tr>
+    <tr><td>9</td><td>Bükmə kağızı və kartof qutusu</td><td>Loqo və ya naxış qoyun</td></tr>
+    <tr><td>10</td><td>Stəkan</td><td>Loqonu stəkana qoyun</td></tr>
+    <tr><td>11</td><td>Kağız paket</td><td>Loqonu paketə qoyun</td></tr>
+    <tr><td>12</td><td>İşçi forması</td><td>Köynək, papaq və önlüyə loqo qoyun</td></tr>
+    <tr><td>13</td><td>Kuryer çantası</td><td>Loqonu çantaya qoyun</td></tr>
+    <tr><td>14</td><td>Menyu lövhəsi</td><td>3–4 məhsulun adı və qiyməti</td></tr>
+    <tr><td>15</td><td>Fasad</td><td>Loqonu fasad lövhəsinə qoyun</td></tr>
+    <tr><td>16</td><td>Instagram postu</td><td>4:5 ölçülü post</td></tr>
+    <tr><td>17</td><td>Instagram story</td><td>9:16 ölçülü story</td></tr>
+    <tr><td>18</td><td>Mənbələr</td><td>Şrift, şəkil və ikonların haradan götürüldüyü</td></tr>
+  </tbody>
+</table>
+
+<h2>4. Qaydalar</h2>
+<ul class="rules">
+  <li>Şablonun səhifə sayını, sırasını və başlıqlarını dəyişməyin.</li>
+  <li>Boz göstəriş mətnlərini və boz çərçivələri silin.</li>
+  <li>Faylda adınız, telefonunuz və sosial şəbəkəniz olmasın: münsiflər müəllifi bilməməlidir.</li>
+  <li>Ən çox 5 rəng və 2 şrift işlədin. Şriftlər pulsuz olmalı və ə, ğ, ı, ö, ü, ç, ş hərflərini göstərməlidir.</li>
+  <li>İş sizin olmalıdır. Köçürülmüş və ya tanınmış brendə bənzəyən iş kənarlaşdırılır.</li>
+  <li>Süni intellektdən ideya və eskiz üçün istifadə etmək olar, amma son loqonu özünüz hazırlayın.</li>
+  <li>Bütün mətnlər Azərbaycan dilində olmalıdır.</li>
+  <li>Son tarixdən sonra göndərilən iş qəbul olunmur. Son tarix pryzma.az-da müsabiqə səhifəsində göstərilir.</li>
+</ul>
+
+<div class="keep">
+<h2>5. Göndəriləcək fayllar</h2>
+<table>
+  <thead><tr><th style="width:30%">Fayl</th><th>Tələb</th></tr></thead>
+  <tbody>
+    <tr><td>Brendbook</td><td>PDF, 18 səhifə, ən çox 10 MB</td></tr>
+    <tr><td>Loqo</td><td>PNG, şəffaf fon, ən azı 2000 px enində</td></tr>
+    <tr><td>Üz qabığı</td><td>1-ci səhifənin şəkli, JPG və ya PNG</td></tr>
+  </tbody>
+</table>
+<p>Qaliblər nəticədən sonra 5 iş günü ərzində loqonun vektor faylını (SVG, PDF və ya AI) göndərir.</p>
+</div>
+
+<div class="keep">
+<h2>6. Qalib necə seçilir</h2>
+<p>Qalibi əsasən münsiflər seçir: yekun balın 70%-i münsiflərdən, 30%-i ictimai səsvermədən gəlir.</p>
+<ol>
+  <li>Bütün işlər qaydalara görə yoxlanılır. Uyğun olmayan iş üçün e-poçtla düzəliş istənilir: qəbul bitənə qədər 1 dəfə düzəltmək olar.</li>
+  <li>5 nəfərlik münsiflər heyəti işlərə bal verir və ən yaxşı 10 işi seçir.</li>
+  <li>Bu 10 iş 7 gün saytda ictimai səsverməyə çıxarılır.</li>
+  <li>Münsif balı (70%) və səslər (30%) toplanır, ən yüksək bal alan 3 iş qalib olur.</li>
+</ol>
+</div>
+<table>
+  <thead><tr><th style="width:26%">Münsiflər nəyə baxır</th><th>Sual</th><th class="num">Bal</th></tr></thead>
+  <tbody>
+    <tr><td>Fast food-a uyğunluq</td><td>Qutuda, stəkanda və uzaqdan tanınırmı?</td><td class="num">25</td></tr>
+    <tr><td>Sistemlilik</td><td>Loqo, rəng və şrift hər yerdə bir-birinə uyğundurmu?</td><td class="num">25</td></tr>
+    <tr><td>Tətbiq oluna bilmə</td><td>1–2 rəngli ucuz çapda da işləyirmi?</td><td class="num">20</td></tr>
+    <tr><td>Aydınlıq</td><td>Başqa dizayner bu sənədlə işləyə bilərmi?</td><td class="num">20</td></tr>
+    <tr><td>Səliqə</td><td>Təqdimat səliqəli və oxunaqlıdırmı?</td><td class="num">10</td></tr>
+  </tbody>
+</table>
+
+<h2>7. Mükafat və hüquqlar</h2>
+<ul class="rules">
+  <li>Mükafat qalib müqaviləni imzalayıb vektor faylları verəndən sonra ödənilir.</li>
+  <li>1-ci yerin işi «Bildirçin» brendinin olur: brend onu dəyişə, çap edə və qeydiyyata ala bilər. Müəllif adı sizdə qalır, işi portfolionuzda göstərə bilərsiniz.</li>
+  <li>Digər işlərin hüquqları müəllifdə qalır.</li>
+</ul>
+
+<div class="keep">
+<h2>8. Təqvim</h2>
+<table>
+  <thead><tr><th style="width:30%">Nə vaxt</th><th>Nə olur</th></tr></thead>
+  <tbody>
+    <tr><td class="when">15.12.2026</td><td>Elan, qəbul başlayır</td></tr>
+    <tr><td class="when">25.12.2026-dək</td><td>Suallar qəbul olunur</td></tr>
+    <tr><td class="when">Son tarix</td><td>Qəbul bitir. Tarix pryzma.az-da müsabiqə səhifəsində göstərilir</td></tr>
+    <tr><td class="when">Qəbul bitəndən sonra</td><td>Münsiflər qiymətləndirir və ən yaxşı 10 işi seçir</td></tr>
+    <tr><td class="when">Ardınca 7 gün</td><td>İctimai səsvermə</td></tr>
+    <tr><td class="when">Nəticə</td><td>pryzma.az-da elan olunur</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="keep">
+<h2>9. Göndərməzdən əvvəl yoxlayın</h2>
+<ul class="check">
+  <li>18 səhifənin hamısı doldurulub, sıra dəyişməyib.</li>
+  <li>Boz mətn və boz çərçivə qalmayıb.</li>
+  <li>Faylda adınız və əlaqə məlumatınız yoxdur.</li>
+  <li>Rənglər 5-dən, şriftlər 2-dən çox deyil.</li>
+  <li>Son səhifədə mənbələr yazılıb.</li>
+  <li>PDF 10 MB-dan böyük deyil.</li>
+  <li>Saytdakı formaya rəng kodlarını və şriftlərin adlarını yazmısınız.</li>
+</ul>
+<p>Sualınız varsa, 25.12.2026-dək pryzma.az-dan yazın. Cavablar hamı üçün saytda dərc olunur.</p>
+</div>
+
+</body>
+</html>
