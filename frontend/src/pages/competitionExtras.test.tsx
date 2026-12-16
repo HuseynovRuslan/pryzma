@@ -70,7 +70,7 @@ afterAll(() => vi.useRealTimers())
 beforeEach(() => vi.clearAllMocks())
 
 describe('a competition with its own extras ("Bildirçin")', () => {
-  it('offers the template beside the way in, with the reassurances under them', async () => {
+  it('offers the online template beside the way in, the PPTX under it, and the reassurances', async () => {
     api.competition.mockResolvedValue(bildircin())
     renderAt('bildircin-brendbook')
 
@@ -78,7 +78,11 @@ describe('a competition with its own extras ("Bildirçin")', () => {
     expect(document.querySelector('.comp__project')).toHaveTextContent('Brend dizaynı')
     expect(screen.getAllByRole('button', { name: 'İştirak et' })[0]).toHaveClass('comp__cta')
 
-    const download = screen.getByRole('link', { name: 'Şablonu yüklə' })
+    const online = screen.getAllByRole('link', { name: 'Şablonu onlayn doldur' })[0]
+    expect(online).toHaveClass('comp__cta-alt')
+    expect(online).toHaveAttribute('href', '/competitions/bildircin-brendbook/brendbook')
+
+    const download = screen.getByRole('link', { name: 'PPTX şablonu yükləyin' })
     expect(download).toHaveAttribute('href', '/files/bildircin/Bildircin_brendbook_sablonu.pptx')
     expect(download).toHaveAttribute('download')
 
@@ -92,12 +96,16 @@ describe('a competition with its own extras ("Bildirçin")', () => {
 
     const steps = await screen.findByRole('region', { name: 'Necə iştirak etməli?' })
     expect(within(steps).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'Şablonu yükləyin',
+      'Şablonu doldurun',
       'Brendi yaradın',
       'PDF kimi göndərin',
     ])
 
     const template = screen.getByRole('region', { name: 'Şablon' })
+    expect(within(template).getByRole('link', { name: 'Şablonu onlayn doldur' })).toHaveAttribute(
+      'href',
+      '/competitions/bildircin-brendbook/brendbook',
+    )
     expect(within(template).getByRole('link', { name: 'Şablonu yüklə · PPTX' })).toHaveAttribute(
       'href',
       '/files/bildircin/Bildircin_brendbook_sablonu.pptx',
