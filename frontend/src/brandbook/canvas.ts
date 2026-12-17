@@ -213,6 +213,42 @@ export function picOnFace(
   ctx.restore()
 }
 
+/**
+ * Prints a picture on a face given as an origin and two edge vectors (a parallelogram, as picOnFace): the picture
+ * fills the whole face like CSS cover and whatever overflows is cut off at the face's edges.
+ *
+ * A face seen at an angle looks shallower than it is. Given its true width : height (aspect), the picture is fitted
+ * to those proportions and then squashed with the face, as print on it would be, instead of cropped to a thin strip.
+ */
+export function coverOnFace(
+  ctx: Ctx,
+  pic: Pic,
+  origin: [number, number],
+  ex: [number, number],
+  ey: [number, number],
+  aspect?: number,
+) {
+  const fw = Math.hypot(...ex)
+  const fh = Math.hypot(...ey)
+  const th = aspect ? fw / aspect : fh
+  ctx.save()
+  ctx.transform(ex[0] / fw, ex[1] / fw, ey[0] / fh, ey[1] / fh, origin[0], origin[1])
+  ctx.scale(1, fh / th)
+  ctx.beginPath()
+  ctx.rect(0, 0, fw, th)
+  ctx.clip()
+  coverPic(ctx, pic, { x: 0, y: 0, w: fw, h: th })
+  ctx.restore()
+}
+
+/** Prints a picture inside the path the caller has just built (a cup, a bag's front): cover-fitted to box, cut to the path. */
+export function printInPath(ctx: Ctx, pic: Pic, box: Box) {
+  ctx.save()
+  ctx.clip()
+  coverPic(ctx, pic, box)
+  ctx.restore()
+}
+
 /** A dashed placeholder where a picture is still missing. */
 export function placeholder(ctx: Ctx, box: Box, label: string, faces: Faces, color = '#9a9a9a') {
   ctx.save()

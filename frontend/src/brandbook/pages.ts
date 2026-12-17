@@ -16,7 +16,6 @@ import {
   setText,
   text,
   tint,
-  coverPic,
 } from './canvas'
 import {
   type MockupId,
@@ -346,22 +345,20 @@ function product(ctx: Ctx, id: MockupId, s: Scene) {
   roundRect(ctx, panel.x, panel.y, panel.w, panel.h, 24)
   ctx.clip()
   const own = s.own[id] ?? null
-  if (own && id !== 'post' && id !== 'story') coverPic(ctx, own, panel)
-  else {
-    const chosen = settings.logo === 'icon' ? (s.icon ?? s.main) : settings.logo === 'mono' ? s.monoSource : s.main
-    MOCKUP_DRAW[id]({
-      ctx,
-      box: panel,
-      p: s.p,
-      settings,
-      surface: colorAt(s.p, settings.surface),
-      detail: colorAt(s.p, settings.detail),
-      logoOn: (bg) => (chosen && settings.logo === 'mono' ? tint(chosen, readableOn(bg)) : chosen),
-      icon: s.icon ?? s.main,
-      own,
-      faces: s.faces,
-    })
-  }
+  // An own design never replaces the product: the drawing prints it on its main surface.
+  const chosen = settings.logo === 'icon' ? (s.icon ?? s.main) : settings.logo === 'mono' ? s.monoSource : s.main
+  MOCKUP_DRAW[id]({
+    ctx,
+    box: panel,
+    p: s.p,
+    settings,
+    surface: colorAt(s.p, settings.surface),
+    detail: colorAt(s.p, settings.detail),
+    logoOn: (bg) => (chosen && settings.logo === 'mono' ? tint(chosen, readableOn(bg)) : chosen),
+    icon: s.icon ?? s.main,
+    own,
+    faces: s.faces,
+  })
   ctx.restore()
   if (settings.note.trim())
     paragraph(ctx, settings.note.trim(), { x: 80, y: 778, w: 1440, h: 60 }, {
