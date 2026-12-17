@@ -50,6 +50,23 @@ export const MOCKUP_TASKS: Record<MockupId, string> = {
   story: '9:16 (1080×1920) story dizaynınızı yükləyin; yükləməsəniz, loqo və başlıqdan sadə story qurulur.',
 }
 
+/** Where a participant's own design is printed on each product (said under the upload field). */
+export const PRINT_PLACE: Record<MockupId, string> = {
+  box: 'qutunun qapağına',
+  wrap: 'bükmə kağızına',
+  cup: 'stəkanların gövdəsinə',
+  bag: 'paketin ön üzünə',
+  uniform: 'köynəyin önünə',
+  courier: 'çantanın ön üzünə',
+  menu: '1-ci lövhəyə',
+  facade: 'vitrindəki afişaya',
+  post: 'postun özünə',
+  story: 'story-nin özünə',
+}
+
+/** Products where an own design covers one part only, so the logo still goes on the rest. */
+export const PRINT_KEEPS_LOGO: ReadonlySet<MockupId> = new Set(['wrap', 'uniform', 'facade'])
+
 export type LogoChoice = 'main' | 'icon' | 'mono'
 
 export interface MockupSettings {

@@ -205,6 +205,23 @@ describe('the pages', () => {
     for (let i = 0; i < PAGE_COUNT; i++) expect(() => drawPage(fakeContext(), i, scene)).not.toThrow()
   })
 
+  it('prints an own design on the product instead of replacing the drawing', () => {
+    const design = { source: { design: true } as unknown as CanvasImageSource, width: 800, height: 600 }
+    for (const id of MOCKUPS) {
+      const p = filled()
+      const drawn: unknown[] = []
+      let fills = 0
+      const ctx = fakeContext()
+      ;(ctx as unknown as { drawImage: (src: unknown) => void }).drawImage = (src: unknown) => void drawn.push(src)
+      ;(ctx as unknown as { fill: () => void }).fill = () => void fills++
+      const scene: Scene = { p, faces, main: pic, icon: null, monoSource: pic, own: { [id]: design } }
+      drawPage(ctx, mockupPage(id), scene)
+      // The design is on the page, and the product around it is still drawn (it was a bare picture before).
+      expect(drawn, id).toContain(design.source)
+      expect(fills, id).toBeGreaterThan(2)
+    }
+  })
+
   it('never prints a name the template does not ask for', () => {
     const p = filled()
     const written: string[] = []

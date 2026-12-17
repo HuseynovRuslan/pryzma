@@ -2,12 +2,17 @@
  * The ten product pages (8–17): flat drawings of the things a fast-food brand lives on, painted in the
  * participant's colours with their logo placed where the template asks for it. Every drawing fits the grey panel
  * it is given, so the layout of the page never depends on the product.
+ *
+ * A participant's own design (MockupInput.own) does not replace the drawing: it is printed on the product's main
+ * surface — the box's lid, the cups, the bag's front… — cut to that surface's shape, and the logo stays wherever
+ * the design does not go.
  */
 import {
   type Box,
   type Ctx,
   type Faces,
   type Pic,
+  coverOnFace,
   coverPic,
   drawPic,
   fillPoly,
@@ -15,6 +20,7 @@ import {
   paragraph,
   picOnFace,
   poly,
+  printInPath,
   roundRect,
   setText,
   shade,
@@ -33,7 +39,7 @@ export interface MockupInput {
   logoOn: (surfaceHex: string) => Pic | null
   /** The simple icon (or the main logo) for round avatars. */
   icon: Pic | null
-  /** The participant's own design for the Instagram post / story. */
+  /** The participant's own design: printed on the main surface, or the whole Instagram post / story. */
   own: Pic | null
   faces: Faces
 }
@@ -43,7 +49,7 @@ type Draw = (m: MockupInput) => void
 
 // ---- 08 Burger box -------------------------------------------------------------------------------------------------
 
-const box: Draw = ({ ctx, box: b, surface, logoOn, settings }) => {
+const box: Draw = ({ ctx, box: b, surface, logoOn, settings, own }) => {
   const W = 560
   const lidH = 110
   const baseH = 130
@@ -83,6 +89,11 @@ const box: Draw = ({ ctx, box: b, surface, logoOn, settings }) => {
   roundRect(ctx, left + W / 2 - 46, top + lidH - 2, 92, 26, 8)
   ctx.fill()
 
+  if (own) {
+    // A burger box's lid is about 4 : 3 from above; seen at this angle it is foreshortened.
+    coverOnFace(ctx, own, [left + d[0], top + d[1]], [W, 0], [-d[0], -d[1]], 4 / 3)
+    return
+  }
   const logo = logoOn(shade(surface, 0.1))
   if (logo)
     picOnFace(ctx, logo, [left + d[0], top + d[1]], [W, 0], [-d[0], -d[1]], { margin: 0.12, scale: settings.scale })
@@ -90,7 +101,7 @@ const box: Draw = ({ ctx, box: b, surface, logoOn, settings }) => {
 
 // ---- 09 Wrapping paper and fries box -----------------------------------------------------------------------------
 
-const wrap: Draw = ({ ctx, box: b, surface, detail, logoOn, settings }) => {
+const wrap: Draw = ({ ctx, box: b, surface, detail, logoOn, settings, own }) => {
   // The sheet, turned a little, with the logo repeated as a pattern.
   const cx = b.x + b.w * 0.32
   const cy = b.y + b.h * 0.5
@@ -106,7 +117,8 @@ const wrap: Draw = ({ ctx, box: b, surface, detail, logoOn, settings }) => {
   ctx.rect(-S / 2, -S / 2, S, S)
   ctx.clip()
   const mark = logoOn(surface)
-  if (mark) {
+  if (own) coverPic(ctx, own, { x: -S / 2, y: -S / 2, w: S, h: S })
+  else if (mark) {
     const step = 108 * settings.scale
     for (let row = -3; row <= 3; row++)
       for (let col = -3; col <= 3; col++)
@@ -174,12 +186,15 @@ const wrap: Draw = ({ ctx, box: b, surface, detail, logoOn, settings }) => {
 function oneCup(ctx: Ctx, cx: number, bottom: number, topW: number, botW: number, H: number, m: MockupInput) {
   const top = bottom - H
   floorShadow(ctx, cx, bottom + 4, botW * 0.75, 22)
-  ctx.beginPath()
-  ctx.moveTo(cx - topW / 2, top)
-  ctx.lineTo(cx + topW / 2, top)
-  ctx.lineTo(cx + botW / 2, bottom - 8)
-  ctx.quadraticCurveTo(cx, bottom + 10, cx - botW / 2, bottom - 8)
-  ctx.closePath()
+  const body = () => {
+    ctx.beginPath()
+    ctx.moveTo(cx - topW / 2, top)
+    ctx.lineTo(cx + topW / 2, top)
+    ctx.lineTo(cx + botW / 2, bottom - 8)
+    ctx.quadraticCurveTo(cx, bottom + 10, cx - botW / 2, bottom - 8)
+    ctx.closePath()
+  }
+  body()
   const g = ctx.createLinearGradient(cx - topW / 2, 0, cx + topW / 2, 0)
   g.addColorStop(0, shade(m.surface, -0.16))
   g.addColorStop(0.35, m.surface)
@@ -187,8 +202,23 @@ function oneCup(ctx: Ctx, cx: number, bottom: number, topW: number, botW: number
   g.addColorStop(1, shade(m.surface, -0.24))
   ctx.fillStyle = g
   ctx.fill()
-  const logo = m.logoOn(m.surface)
-  if (logo) drawPic(ctx, logo, cx, top + H * 0.47, botW * 0.82 * m.settings.scale, H * 0.34 * m.settings.scale)
+  if (m.own) {
+    body()
+    printInPath(ctx, m.own, { x: cx - topW / 2, y: top, w: topW, h: H })
+    // The cup's roundness over the print: darker at both edges, a soft highlight left of centre.
+    const light = ctx.createLinearGradient(cx - topW / 2, 0, cx + topW / 2, 0)
+    light.addColorStop(0, 'rgb(0 0 0 / 0.22)')
+    light.addColorStop(0.3, 'rgb(0 0 0 / 0)')
+    light.addColorStop(0.45, 'rgb(255 255 255 / 0.12)')
+    light.addColorStop(0.65, 'rgb(0 0 0 / 0)')
+    light.addColorStop(1, 'rgb(0 0 0 / 0.28)')
+    body()
+    ctx.fillStyle = light
+    ctx.fill()
+  } else {
+    const logo = m.logoOn(m.surface)
+    if (logo) drawPic(ctx, logo, cx, top + H * 0.47, botW * 0.82 * m.settings.scale, H * 0.34 * m.settings.scale)
+  }
   // The lid: a rim a little wider than the cup, and a low dome on it.
   ctx.fillStyle = shade(m.detail, 0.06)
   ctx.beginPath()
@@ -210,7 +240,7 @@ const cup: Draw = (m) => {
 
 // ---- 11 Paper bag --------------------------------------------------------------------------------------------------
 
-const bag: Draw = ({ ctx, box: b, surface, logoOn, settings }) => {
+const bag: Draw = ({ ctx, box: b, surface, logoOn, settings, own }) => {
   const W = 400
   const H = 430
   const gusset = 96
@@ -260,15 +290,18 @@ const bag: Draw = ({ ctx, box: b, surface, logoOn, settings }) => {
   ctx.closePath()
   ctx.fillStyle = surface
   ctx.fill()
-  ctx.fillStyle = shade(surface, -0.08)
+  if (own) printInPath(ctx, own, { x: left, y: top, w: W, h: H })
+  // The folded bottom: a darker band, see-through over a printed front.
+  ctx.fillStyle = own ? 'rgb(0 0 0 / 0.08)' : shade(surface, -0.08)
   ctx.fillRect(left, bottom - 26, W, 26)
+  if (own) return
   const logo = logoOn(surface)
   if (logo) drawPic(ctx, logo, left + W / 2, top + H * 0.46, W * 0.66 * settings.scale, H * 0.4 * settings.scale)
 }
 
 // ---- 12 Uniform ----------------------------------------------------------------------------------------------------
 
-const uniform: Draw = ({ ctx, box: b, surface, detail, logoOn, settings }) => {
+const uniform: Draw = ({ ctx, box: b, surface, detail, logoOn, settings, own }) => {
   const s = settings.scale
   // T-shirt.
   const tx = b.x + b.w * 0.25
@@ -290,13 +323,20 @@ const uniform: Draw = ({ ctx, box: b, surface, detail, logoOn, settings }) => {
   ctx.closePath()
   ctx.fillStyle = surface
   ctx.fill()
+  if (own) {
+    // A print on the front, whole (not cropped) and centred, as a shirt print is.
+    ctx.save()
+    ctx.clip()
+    drawPic(ctx, own, tx, ty + 112 + th * 0.27, tw * 0.46, th * 0.5)
+    ctx.restore()
+  }
   ctx.strokeStyle = shade(surface, -0.2)
   ctx.lineWidth = 6
   ctx.beginPath()
   ctx.moveTo(tx - 70, ty + 2)
   ctx.quadraticCurveTo(tx, ty + 58, tx + 70, ty + 2)
   ctx.stroke()
-  const chest = logoOn(surface)
+  const chest = own ? null : logoOn(surface)
   if (chest) drawPic(ctx, chest, tx + tw * 0.14, ty + 140, 110 * s, 74 * s)
 
   // Cap, seen from the front.
@@ -350,7 +390,7 @@ const uniform: Draw = ({ ctx, box: b, surface, detail, logoOn, settings }) => {
 
 // ---- 13 Courier bag ------------------------------------------------------------------------------------------------
 
-const courier: Draw = ({ ctx, box: b, surface, detail, logoOn, settings }) => {
+const courier: Draw = ({ ctx, box: b, surface, detail, logoOn, settings, own }) => {
   const W = 420
   const H = 430
   const d: [number, number] = [120, -92]
@@ -407,16 +447,18 @@ const courier: Draw = ({ ctx, box: b, surface, detail, logoOn, settings }) => {
   roundRect(ctx, left, top, W, H, 22)
   ctx.fillStyle = surface
   ctx.fill()
+  if (own) printInPath(ctx, own, { x: left, y: top, w: W, h: H })
   // A reflective band in the second colour.
   ctx.fillStyle = detail
   ctx.fillRect(left, top + H * 0.78, W, 34)
+  if (own) return
   const logo = logoOn(surface)
   if (logo) drawPic(ctx, logo, left + W / 2, top + H * 0.4, W * 0.72 * settings.scale, H * 0.44 * settings.scale)
 }
 
 // ---- 14 Menu boards ------------------------------------------------------------------------------------------------
 
-const menu: Draw = ({ ctx, box: b, p, surface, detail, logoOn, settings, faces }) => {
+const menu: Draw = ({ ctx, box: b, p, surface, detail, logoOn, settings, faces, own }) => {
   const W = 400
   const H = 500
   const gap = 36
@@ -443,11 +485,13 @@ const menu: Draw = ({ ctx, box: b, p, surface, detail, logoOn, settings, faces }
     ctx.fillRect(x, top, W, H)
   })
 
-  // Board 1: the logo and a line.
+  // Board 1: the participant's design, or the logo and a line.
   const fg1 = readableOn(surface)
-  const logo = logoOn(surface)
+  const logo = own ? null : logoOn(surface)
+  if (own) coverPic(ctx, own, { x: left, y: top, w: W, h: H })
   if (logo) drawPic(ctx, logo, left + W / 2, top + H * 0.38, W * 0.72 * settings.scale, H * 0.34 * settings.scale)
-  paragraph(ctx, p.menu.tagline || p.keywords.filter((k) => k.trim()).slice(0, 2).join(' · '), { x: left + 30, y: top + H * 0.68, w: W - 60, h: H * 0.26 }, {
+  if (!own)
+    paragraph(ctx, p.menu.tagline || p.keywords.filter((k) => k.trim()).slice(0, 2).join(' · '), { x: left + 30, y: top + H * 0.68, w: W - 60, h: H * 0.26 }, {
     family: faces.heading,
     size: 34,
     minSize: 22,
@@ -498,7 +542,7 @@ const menu: Draw = ({ ctx, box: b, p, surface, detail, logoOn, settings, faces }
 
 // ---- 15 Facade -----------------------------------------------------------------------------------------------------
 
-const facade: Draw = ({ ctx, box: b, surface, detail, logoOn, icon, settings }) => {
+const facade: Draw = ({ ctx, box: b, surface, detail, logoOn, icon, settings, own }) => {
   const wall = { x: b.x + 170, y: b.y + 34, w: b.w - 340, h: b.h - 84 }
   const ground = wall.y + wall.h
   ctx.fillStyle = '#D9D5CB'
@@ -558,6 +602,15 @@ const facade: Draw = ({ ctx, box: b, surface, detail, logoOn, icon, settings }) 
     [win.x - 0, win.y + win.h],
   ])
   ctx.fill()
+  if (own) {
+    // The participant's design as a poster in the window, on white paper with a thin margin.
+    const ph = win.h * 0.8
+    const pw = ph * 0.74
+    const poster = { x: win.x + win.w - pw - 34, y: win.y + (win.h - ph) / 2, w: pw, h: ph }
+    ctx.fillStyle = '#FFFFFF'
+    ctx.fillRect(poster.x - 6, poster.y - 6, poster.w + 12, poster.h + 12)
+    coverPic(ctx, own, poster)
+  }
   const door = { x: win.x + win.w + 60, y: winTop - 10, w: wall.x + wall.w - 50 - (win.x + win.w + 60), h: ground - winTop + 10 }
   ctx.fillStyle = '#2B2B2B'
   ctx.fillRect(door.x - 8, door.y - 8, door.w + 16, door.h + 8)

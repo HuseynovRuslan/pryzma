@@ -26,6 +26,8 @@ import {
   type MockupSettings,
   PAGE_COUNT,
   PAGE_TITLES,
+  PRINT_KEEPS_LOGO,
+  PRINT_PLACE,
   type Project,
   type SectionId,
   BRAND_NAME,
@@ -1193,62 +1195,60 @@ function ProductsSection({
       <div className="bb-grid" role="tabpanel" aria-label={PRODUCT_NAMES[product]}>
         <p className="bb-note bb-wide">{MOCKUP_TASKS[product]}</p>
 
-        {!(own && !social) && (
+        <Swatches
+          label={SURFACE_LABEL[product] ?? 'Məhsulun rəngi'}
+          p={p}
+          value={m.surface}
+          onChange={(i) => set({ surface: i })}
+        />
+        {DETAIL_LABEL[product] && (
+          <Swatches label={DETAIL_LABEL[product]} p={p} value={m.detail} onChange={(i) => set({ detail: i })} />
+        )}
+        {m.logo === 'main' && !own && swallowWarning(tones, colorAt(p, m.surface))}
+        {(!own || (!social && PRINT_KEEPS_LOGO.has(product))) && (
           <>
-            <Swatches
-              label={SURFACE_LABEL[product] ?? 'Məhsulun rəngi'}
-              p={p}
-              value={m.surface}
-              onChange={(i) => set({ surface: i })}
-            />
-            {DETAIL_LABEL[product] && (
-              <Swatches label={DETAIL_LABEL[product]} p={p} value={m.detail} onChange={(i) => set({ detail: i })} />
-            )}
-            {m.logo === 'main' && !own && swallowWarning(tones, colorAt(p, m.surface))}
-            {!(social && own) && (
-              <>
-                <fieldset className="bb-radios">
-                  <legend className="field__label">Hansı loqo</legend>
-                  <div className="bb-radios__row">
-                    {LOGO_CHOICES.map((o) => (
-                      <label key={o.value} className="bb-radio">
-                        <input type="radio" checked={m.logo === o.value} onChange={() => set({ logo: o.value })} />
-                        <span>{o.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <Field label="Loqonun ölçüsü">
-                  {(id) => (
-                    <input
-                      id={id}
-                      type="range"
-                      className="bb-range"
-                      min={0.6}
-                      max={1.4}
-                      step={0.05}
-                      value={m.scale}
-                      aria-valuetext={`${Math.round(m.scale * 100)}%`}
-                      onChange={(e) => set({ scale: Number(e.target.value) })}
-                    />
-                  )}
-                </Field>
-              </>
-            )}
+            <fieldset className="bb-radios">
+              <legend className="field__label">Hansı loqo</legend>
+              <div className="bb-radios__row">
+                {LOGO_CHOICES.map((o) => (
+                  <label key={o.value} className="bb-radio">
+                    <input type="radio" checked={m.logo === o.value} onChange={() => set({ logo: o.value })} />
+                    <span>{o.label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <Field label="Loqonun ölçüsü">
+              {(id) => (
+                <input
+                  id={id}
+                  type="range"
+                  className="bb-range"
+                  min={0.6}
+                  max={1.4}
+                  step={0.05}
+                  value={m.scale}
+                  aria-valuetext={`${Math.round(m.scale * 100)}%`}
+                  onChange={(e) => set({ scale: Number(e.target.value) })}
+                />
+              )}
+            </Field>
           </>
         )}
 
         {product === 'menu' && (
           <fieldset className="bb-menu bb-wide">
             <legend className="field__label">Menyu: 3–4 məhsulun adı və qiyməti</legend>
-            <Text
-              label="1-ci lövhədəki qısa yazı (istəyə bağlı)"
-              wide
-              value={p.menu.tagline}
-              maxLength={60}
-              placeholder="Məsələn: İsti, təzə, sürətli"
-              onChange={(v) => update((x) => ({ ...x, menu: { ...x.menu, tagline: v } }))}
-            />
+            {!own && (
+              <Text
+                label="1-ci lövhədəki qısa yazı (istəyə bağlı)"
+                wide
+                value={p.menu.tagline}
+                maxLength={60}
+                placeholder="Məsələn: İsti, təzə, sürətli"
+                onChange={(v) => update((x) => ({ ...x, menu: { ...x.menu, tagline: v } }))}
+              />
+            )}
             {p.menu.items.map((item, i) => (
               <div key={i} className="bb-menu__row">
                 <input
@@ -1315,7 +1315,7 @@ function ProductsSection({
           label={
             social
               ? `Öz dizaynınız: ${product === 'post' ? '4:5 (1080×1350)' : '9:16 (1080×1920)'}`
-              : 'Öz maketiniz (istəyə bağlı)'
+              : 'Öz dizaynınız (istəyə bağlı)'
           }
           accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
           blob={own}
@@ -1324,7 +1324,7 @@ function ProductsSection({
           hint={
             social
               ? 'Yükləməsəniz, loqo və başlıqdan sadə dizayn qurulur.'
-              : 'Başqa proqramda hazırladığınız maketin şəkli. Yükləsəniz, çəkilmiş məhsulun yerində o göstərilir.'
+              : `Naxış, etiket və ya hazır üz dizaynı. Yükləsəniz, ${PRINT_PLACE[product]} çap olunmuş kimi yerləşir: formaya və bucağa uyğunlaşır, artıq kənarları kəsilir.`
           }
         />
 
