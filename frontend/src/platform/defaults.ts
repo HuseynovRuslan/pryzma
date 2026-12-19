@@ -6,7 +6,7 @@ import type { PlatformSettings } from '../api/types'
  * it, not a blank header. Kept in step with PlatformDefaults on the server.
  */
 export const platformDefaults: PlatformSettings = {
-  platformName: 'PRIZMA',
+  platformName: 'PRYZMA',
   homeHeroTitle: 'İdeyanı meydana çıxar',
   homeHeroSubtitle: 'Yaradıcı layihələr və açıq müsabiqələr üçün vahid platforma',
   authPromoTitle: 'Bir hesab, bütün müsabiqələr',

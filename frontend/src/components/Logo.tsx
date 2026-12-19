@@ -2,7 +2,7 @@ import { usePlatform } from '../platform/context'
 import './Logo.css'
 
 /**
- * The wordmark: PRIZMA's drawn logo — the name in extended capitals beside the prism it is named after. The
+ * The wordmark: PRYZMA's drawn logo — the name in extended capitals beside the prism it is named after. The
  * platform's name is still a setting; it names the picture for anyone who cannot see it, and the header's link
  * carries it as the label.
  */
@@ -12,9 +12,9 @@ export function Wordmark() {
     <span className="wordmark">
       <img
         className="wordmark__image"
-        src="/brand/prizma-wordmark.png"
+        src="/brand/pryzma-wordmark.png"
         alt={platformName}
-        width={1200}
+        width={1334}
         height={304}
         decoding="async"
       />
