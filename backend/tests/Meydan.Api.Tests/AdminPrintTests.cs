@@ -333,6 +333,68 @@ public sealed class AdminPrintTests : IDisposable
     }
 
     [Fact]
+    public async Task The_jurys_sheet_carries_the_published_criteria_and_only_what_the_admin_ticked()
+    {
+        var draft = await SubmitAsync("balaxani", "Kataloq işi", "Konsept", "Aysel", "Məmmədova", submit: false);
+        var form = new MultipartFormDataContent { { new StringContent("files"), "fieldKey" } };
+        var close = new ByteArrayContent(TestImages.Png());
+        close.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(close, "file", "yaxin-plan.png");
+        await Json(await draft.Owner.PostAsync($"/api/submissions/{draft.Id}/files", form));
+        var submitted = await Json(await draft.Owner.PostAsync($"/api/submissions/{draft.Id}/submit", null));
+        var reference = submitted.GetProperty("referenceNumber").GetString()!;
+        await WaitForDerivativesAsync(draft.Id);
+        var admin = await AdminAsync();
+        var competition = await ChevronIdAsync(admin);
+        await _factory.WithDbAsync(async db =>
+        {
+            (await db.Competitions.SingleAsync(c => c.Id == competition)).JudgingCriteria =
+                "Yaradıcılıq: ideya yenidir.\nReallıq: düzəltmək mümkündür.\nGörünüş: gözəl görünür.\nTəqdimat: aydındır.";
+            await db.SaveChangesAsync();
+        });
+
+        // By itself the print says which answers it could carry, and carries none of them.
+        var plain = await Json(await PrintAsync(admin, $"?competitionId={competition}"));
+        Assert.Equal(["Yaradıcılıq", "Reallıq", "Görünüş", "Təqdimat"],
+            plain.GetProperty("criteria").EnumerateArray().Select(c => c.GetString()));
+        var choices = plain.GetProperty("fields").EnumerateArray().ToDictionary(f => f.GetProperty("label").GetString()!, f => f.GetProperty("id").GetInt32());
+        Assert.Empty(plain.GetProperty("extras").EnumerateArray());
+        Assert.DoesNotContain("Gizli simvollar", plain.GetRawText());
+
+        // Ticked: that answer and the further pictures, never the other private one, and nothing that is not a choice.
+        var symbols = _factory.WithDb(db => db.CompetitionFields.Single(f => f.CompetitionId == competition && f.Key == "symbols"));
+        var title = _factory.WithDb(db => db.CompetitionFields.Single(f => f.CompetitionId == competition && f.IsSubmissionTitle).Id);
+        Assert.DoesNotContain(title, choices.Values);
+        Assert.Equal(symbols.Id, choices[symbols.Label]);
+        var ticked = await Json(await PrintAsync(admin, $"?competitionId={competition}&fields={symbols.Id},{title},x&morePictures=true"));
+        var extra = Assert.Single(ticked.GetProperty("extras").EnumerateArray());
+        Assert.Equal(draft.Id, extra.GetProperty("id").GetInt32());
+        var detail = Assert.Single(extra.GetProperty("details").EnumerateArray());
+        Assert.Equal(symbols.Label, detail.GetProperty("label").GetString());
+        Assert.Equal("Gizli simvollar", detail.GetProperty("value").GetString());
+        Assert.DoesNotContain("Şəxsi qeyd", ticked.GetRawText());
+        var card = Item(ticked, reference).GetProperty("image").GetProperty("fileId").GetInt32();
+        var further = Assert.Single(extra.GetProperty("pictures").EnumerateArray()).GetProperty("fileId").GetInt32();
+        Assert.NotEqual(card, further);
+
+        // A picture an admin hid is on no print.
+        await Json(await admin.PutAsJsonAsync($"/api/admin/submissions/{draft.Id}/files/{further}/visibility", new { hidden = true }));
+        var hidden = await Json(await PrintAsync(admin, $"?competitionId={competition}&morePictures=true"));
+        Assert.Empty(hidden.GetProperty("extras").EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData("Yaradıcılıq: yeni ideya.\nReallıq: düzəltmək olur.", new[] { "Yaradıcılıq", "Reallıq" })]
+    [InlineData("- Yaradıcılıq: yeni ideya.\r\n\r\n• Reallıq: düzəltmək olur.", new[] { "Yaradıcılıq", "Reallıq" })]
+    [InlineData("Meyarlar aşağıdakılardır:\n\nOrijinallıq\nVizual keyfiyyət", new string[0])]
+    [InlineData("Qalibi münsiflər seçir: 70%.\nSəliqə — oxunaqlıdırmı? — 10 bal", new string[0])]
+    [InlineData("Yaradıcılıq: bir.\nYaradıcılıq: iki.", new string[0])]
+    [InlineData("Yaradıcılıq: tək meyar.", new string[0])]
+    [InlineData(null, new string[0])]
+    public void Only_a_plain_list_of_criteria_names_the_marks(string? published, string[] names) =>
+        Assert.Equal(names, Meydan.Api.Features.Admin.PrintCriteria.From(published));
+
+    [Fact]
     public async Task A_public_choice_such_as_the_nomination_is_printed_and_a_private_one_is_not()
     {
         var work = await SubmitAsync("balaxani", "Nominasiyalı iş", "Konsept", "Aysel", "Məmmədova");
@@ -360,11 +422,15 @@ public sealed class AdminPrintTests : IDisposable
 
         var res = await PrintAsync(admin, $"?competitionId={competition}");
         var body = await res.Content.ReadAsStringAsync();
-        var page = Item(await Json(res), work.Reference);
+        var print = await Json(res);
+        var page = Item(print, work.Reference);
         var fact = Assert.Single(page.GetProperty("facts").EnumerateArray());
         Assert.Equal("Nominasiya", fact.GetProperty("label").GetString());
         Assert.Equal("Simvol", fact.GetProperty("value").GetString());
+        // The private answer is nowhere in the response; its field's name only among what the admin may tick.
         Assert.DoesNotContain("Sumqayıt", body);
-        Assert.DoesNotContain("Yaşadığı rayon", body);
+        Assert.DoesNotContain("Yaşadığı rayon", print.GetProperty("items").GetRawText());
+        Assert.Contains(print.GetProperty("fields").EnumerateArray(), f => f.GetProperty("label").GetString() == "Yaşadığı rayon");
+        Assert.Empty(print.GetProperty("extras").EnumerateArray());
     }
 }

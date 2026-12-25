@@ -284,6 +284,72 @@ describe('the submissions print view', () => {
     expect(screen.queryByText(/ictimai işarələnməyib/)).not.toBeInTheDocument()
   })
 
+  it('marks by the competition\'s own published criteria, summed for as many as there are', async () => {
+    adminApi.printSubmissions.mockResolvedValue(print([item(1)], { criteria: ['Yaradıcılıq', 'Reallıq', 'Görünüş', 'Təqdimat'], fields: [], extras: [] }))
+    show()
+    const card = within(await screen.findByRole('region', { name: 'Səhifə 1' })).getByRole('article')
+    for (const criterion of ['Yaradıcılıq:', 'Reallıq:', 'Görünüş:', 'Təqdimat:']) expect(within(card).getByText(criterion)).toBeInTheDocument()
+    expect(within(card).queryByText('İdeya:')).not.toBeInTheDocument()
+    expect(within(card).getAllByText('/ 10')).toHaveLength(4)
+    expect(within(card).getByText('/ 40')).toBeInTheDocument()
+  })
+
+  it('adds only the answers and further pictures the admin ticks, and remembers them in the address', async () => {
+    const fields = [{ id: 12, label: 'Materiallar' }, { id: 15, label: 'Ölçü' }]
+    // As the server does: nothing beyond the card unless it is asked for.
+    adminApi.printSubmissions.mockImplementation((f: { fields?: string; morePictures?: string }) =>
+      Promise.resolve(
+        print([item(1), item(2)], {
+          fields,
+          extras:
+            f.fields || f.morePictures
+              ? [{
+                  id: 1,
+                  details: f.fields?.split(',').includes('12') ? [{ label: 'Materiallar', value: 'Metal karkas, girlyand' }] : [],
+                  pictures: f.morePictures ? [{ fileId: 77, large: true, width: 800, height: 600 }] : [],
+                }]
+              : [],
+        }),
+      ),
+    )
+    const { container } = show()
+    await screen.findByRole('region', { name: 'Səhifə 1' })
+    expect(screen.queryByText('Metal karkas, girlyand')).not.toBeInTheDocument()
+    // Further pictures have room on a full page only.
+    expect(screen.getByRole('checkbox', { name: 'Digər şəkillər (1 iş / səhifə)' })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Materiallar' }))
+    const first = (await screen.findByText('Metal karkas, girlyand')).closest('article')!
+    expect(within(first).getByText('Materiallar:')).toBeInTheDocument()
+    expect(screen.getByTestId('where')).toHaveTextContent('fields=12')
+    expect(screen.getByText(/yalnız bu çapa əlavə olunur, saytda heç nə dəyişmir/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: '1 iş / səhifə (ətraflı PDF)' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Digər şəkillər (1 iş / səhifə)' }))
+    expect(await screen.findByRole('img', { name: 'SUB-2026-00001 — digər şəkil 1' })).toBeInTheDocument()
+    expect(container.querySelectorAll('.pr-more')).toHaveLength(1)
+    expect(adminApi.publicAssetBlob).toHaveBeenCalledWith(1, 77, expect.anything())
+    expect(adminApi.printSubmissions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ competitionId: '7', fields: '12', morePictures: 'true' }), true, expect.anything(), false)
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Materiallar' }))
+    await waitFor(() => expect(screen.queryByText('Metal karkas, girlyand')).not.toBeInTheDocument())
+    expect(screen.getByTestId('where')).not.toHaveTextContent('fields=')
+  })
+
+  it('offers no additions in the finalists\' package, and reminds that names are on only outside it', async () => {
+    adminApi.printSubmissions.mockResolvedValue(print([item(1)], { criteria: [], fields: [], extras: [] }))
+    const { unmount } = show('/admin/submissions/print?competitionId=7&finalists=1')
+    await screen.findByRole('region', { name: 'Səhifə 1' })
+    expect(screen.queryByRole('group', { name: 'Vərəqdə göstər' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Münsiflər müəllifi bilməməlidirsə/)).not.toBeInTheDocument()
+    unmount()
+    show()
+    expect(await screen.findByText(/Münsiflər müəllifi bilməməlidirsə/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Müəllif adını göstər' }))
+    expect(screen.queryByText(/Münsiflər müəllifi bilməməlidirsə/)).not.toBeInTheDocument()
+  })
+
   it('says when the selection is larger than one print, and when nothing matches', async () => {
     adminApi.printSubmissions.mockResolvedValueOnce(print([item(1)], { total: 340 }))
     const { unmount } = show()

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Meydan.Api.Common;
 using Meydan.Domain.Entities;
 using Meydan.Domain.Enums;
@@ -67,7 +68,8 @@ public sealed class AdminSubmissionsController(
     /// </para>
     [HttpGet("print")]
     public async Task<AdminPrintDto> Print(
-        [FromQuery] AdminSubmissionQuery filter, [FromQuery] bool includeAuthor, [FromQuery] bool finalists, CancellationToken ct)
+        [FromQuery] AdminSubmissionQuery filter, [FromQuery] bool includeAuthor, [FromQuery] bool finalists,
+        [FromQuery] string? fields, [FromQuery] bool morePictures, CancellationToken ct)
     {
         var query = Filter(filter);
         if (finalists)
@@ -90,8 +92,9 @@ public sealed class AdminSubmissionsController(
 
         var competitionIds = await db.Submissions.AsNoTracking().Where(s => ids.Contains(s.Id))
             .Select(s => s.CompetitionId).Distinct().ToListAsync(ct);
-        var competitionTitle = competitionIds.Count == 1
-            ? await db.Competitions.AsNoTracking().Where(c => c.Id == competitionIds[0]).Select(c => c.Title).FirstAsync(ct)
+        var competition = competitionIds.Count == 1
+            ? await db.Competitions.AsNoTracking().Where(c => c.Id == competitionIds[0])
+                .Select(c => new { c.Id, c.Title, c.JudgingCriteria }).FirstAsync(ct)
             : null;
         // The admin's own print shows every work's main picture, from a field that is not public too; the jury's
         // package keeps to the public material and only says why a picture is missing.
@@ -102,8 +105,22 @@ public sealed class AdminSubmissionsController(
             items = [.. items.Select(i => pictures.TryGetValue(i.Id, out var image) ? i with { Image = image } : i)];
             fromPrivateField = [.. pictures.Keys];
         }
-        return new AdminPrintDto(competitionTitle, total, PrintLimit, includeAuthor, items,
-            await printItems.PrivateFilesAsync(fromPrivateField, ct));
+
+        // One competition's own sheet: its published criteria, and whatever else of the form the admin ticked for this
+        // print — nothing by itself. The finalists' package stays as it is: its marks are typed in as the final's three.
+        IReadOnlyList<string> criteria = [];
+        IReadOnlyList<AdminPrintFieldDto> choices = [];
+        IReadOnlyList<AdminPrintExtraDto> extras = [];
+        if (!finalists && competition is not null)
+        {
+            criteria = PrintCriteria.From(competition.JudgingCriteria);
+            choices = await printItems.FieldChoicesAsync(competition.Id, ct);
+            var asked = (fields ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            extras = await printItems.ExtrasAsync(
+                items, [.. choices.Where(c => asked.Contains(c.Id.ToString(CultureInfo.InvariantCulture)))], morePictures, ct);
+        }
+        return new AdminPrintDto(competition?.Title, total, PrintLimit, includeAuthor, items,
+            await printItems.PrivateFilesAsync(fromPrivateField, ct), criteria, choices, extras);
     }
 
     [HttpGet("{id:int}")]

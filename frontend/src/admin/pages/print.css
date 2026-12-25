@@ -272,6 +272,29 @@
   color: var(--pr-ink);
 }
 
+/* An answer the admin added to the sheet, in the description's size, under it. */
+.pr-detail {
+  margin: 1.5mm 0 0;
+}
+
+/* The work's further pictures, side by side under the main one: whole, never cropped. */
+.pr-more {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4mm;
+  margin: 0 0 4mm;
+}
+
+.pr-more__figure {
+  height: 34mm;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.25mm solid var(--pr-rule);
+}
+
 .pr-eval {
   flex: none;
   margin-top: 5mm;
@@ -291,7 +314,7 @@
   margin-top: 4mm;
 }
 
-/* The three criteria and the sum: the label on the left, the line to write on at the right. */
+/* The criteria and the sum: the label on the left, the line to write on at the right. */
 .pr-marks {
   margin: 0;
   display: grid;
@@ -433,7 +456,41 @@
   flex: none;
 }
 
-/* The jury's marks on a card: three criteria and the sum, one line each, then a line for a note. */
+/* Answers added to a card: a line or two each. They give way before the marks do: those must stay whole to write on. */
+.pr-card--details .pr-figure {
+  min-height: 28mm;
+}
+
+.pr-card--details .pr-card__concept {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.pr-card__details {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-top: 1mm;
+  overflow: hidden;
+}
+
+.pr-card__detail {
+  margin: 0;
+  font-size: 8pt;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.pr-card__details[data-lines='1'] .pr-card__detail {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+/* The jury's marks on a card: the criteria and the sum, one line each, then a line for a note. */
 .pr-card__eval {
   flex: none;
   margin-top: 2mm;
