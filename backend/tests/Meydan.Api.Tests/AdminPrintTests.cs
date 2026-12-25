@@ -284,6 +284,55 @@ public sealed class AdminPrintTests : IDisposable
     }
 
     [Fact]
+    public async Task The_main_visual_of_a_private_form_is_printed_whatever_was_uploaded_first()
+    {
+        // Two private file fields, as "Əsas vizual" and "Əlavə görüntülər": the further picture was uploaded first, and
+        // the main visual is a PDF — neither makes the further picture the work's picture.
+        var draft = await SubmitAsync("balaxani", "İki sahəli iş", "Konsept", "Aysel", "Məmmədova", submit: false);
+        var form = new MultipartFormDataContent { { new StringContent("files"), "fieldKey" } };
+        var pdf = new ByteArrayContent(TestImages.PdfWithPages(1));
+        pdf.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        form.Add(pdf, "file", "esas.pdf");
+        await Json(await draft.Owner.PostAsync($"/api/submissions/{draft.Id}/files", form));
+        var submitted = await Json(await draft.Owner.PostAsync($"/api/submissions/{draft.Id}/submit", null));
+        var reference = submitted.GetProperty("referenceNumber").GetString()!;
+        await WaitForDerivativesAsync(draft.Id);
+
+        var admin = await AdminAsync();
+        var competition = await ChevronIdAsync(admin);
+        int main = 0, further = 0;
+        await _factory.WithDbAsync(async db =>
+        {
+            var field = new CompetitionField
+            {
+                CompetitionId = competition, Key = "main_visual", Label = "Əsas vizual", FieldType = CompetitionFieldType.File,
+                IsPublicAfterResults = false, SortOrder = 0, IsActive = true,
+            };
+            db.CompetitionFields.Add(field);
+            await db.SaveChangesAsync();
+            var files = await db.SubmissionFiles.Where(f => f.SubmissionId == draft.Id).OrderBy(f => f.SortOrder).ToListAsync();
+            Assert.Equal(["image/png", "application/pdf"], files.Select(f => f.ContentType));
+            files[1].CompetitionFieldId = field.Id;
+            await db.SaveChangesAsync();
+            (further, main) = (files[0].Id, files[1].Id);
+        });
+
+        async Task<int> PictureAsync() =>
+            Item(await Json(await PrintAsync(admin, $"?competitionId={competition}")), reference)
+                .GetProperty("image").GetProperty("fileId").GetInt32();
+        Assert.Equal(main, await PictureAsync());
+
+        // Without a usable copy of the main visual the further picture stands in: better than an empty card.
+        await _factory.WithDbAsync(async db =>
+        {
+            var file = await db.SubmissionFiles.SingleAsync(f => f.Id == main);
+            file.PublicAssetStatus = file.ThumbnailStatus = PublicAssetStatus.Failed;
+            await db.SaveChangesAsync();
+        });
+        Assert.Equal(further, await PictureAsync());
+    }
+
+    [Fact]
     public async Task A_public_choice_such_as_the_nomination_is_printed_and_a_private_one_is_not()
     {
         var work = await SubmitAsync("balaxani", "Nominasiyalı iş", "Konsept", "Aysel", "Məmmədova");

@@ -98,9 +98,10 @@ public sealed class PrintItems(MeydanDbContext db, DocumentPages pages)
 
     /// <summary>
     /// For the admin's own print of a selection: the main picture of works that have none in a public field, taken from
-    /// their files in fields not marked public — the picture the admin list already shows for them. Such a file is still
-    /// on no public page, in no jury document and not in the appendix; this only fills the card's picture. Works with a
-    /// public file are left alone (their copy is not ready, or failed), and so is a file an admin hid.
+    /// their files in fields not marked public. The form's order decides: a form asks for the main visual before any
+    /// further pictures, while participants upload in any order. Such a file is still on no public page, in no jury
+    /// document and not in the appendix; this only fills the card's picture. Works with a public file are left alone
+    /// (their copy is not ready, or failed), and so is a file an admin hid.
     /// </summary>
     public async Task<Dictionary<int, AdminPrintImageDto>> PrivatePicturesAsync(IReadOnlyList<int> withoutPicture, CancellationToken ct)
     {
@@ -109,17 +110,20 @@ public sealed class PrintItems(MeydanDbContext db, DocumentPages pages)
         var files = await PrivateFiles(withoutPicture)
             .Select(f => new
             {
-                f.SubmissionId,
+                f.SubmissionId, FieldId = f.Field!.Id, FieldOrder = f.Field.SortOrder,
                 File = new PrintFile(
                     new ImageCandidate(f.Id, f.ContentType, f.SortOrder, f.PublicAssetStatus, f.ThumbnailStatus,
                         f.PublicAssetWidth, f.PublicAssetHeight, f.PreviewPage),
                     f.StoragePath),
             })
             .ToListAsync(ct);
-        foreach (var work in files.GroupBy(f => f.SubmissionId, f => f.File))
+        foreach (var field in files.OrderBy(f => f.FieldOrder).ThenBy(f => f.FieldId).GroupBy(f => (f.SubmissionId, f.FieldId), f => f.File))
         {
-            var counts = await SubmissionImages.PdfPageCountsAsync(work.Select(f => (f.Candidate, f.StoragePath)), pages, ct);
-            if (SubmissionImages.Pick(null, work.Select(f => f.Candidate), counts) is { } image) pictures[work.Key] = image;
+            // The first field with a usable copy stands for the work; a later one only when the earlier has none.
+            if (pictures.ContainsKey(field.Key.SubmissionId)) continue;
+            var counts = await SubmissionImages.PdfPageCountsAsync(field.Select(f => (f.Candidate, f.StoragePath)), pages, ct);
+            if (SubmissionImages.Pick(null, field.Select(f => f.Candidate), counts) is { } image)
+                pictures[field.Key.SubmissionId] = image;
         }
         return pictures;
     }
