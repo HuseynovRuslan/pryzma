@@ -241,9 +241,15 @@ public sealed class AdminPrintTests : IDisposable
         await Json(await admin.PutAsJsonAsync($"/api/admin/submissions/{rejected.Id}/status", new { status = "Rejected" }));
 
         // Private fields stay private on paper too: no concept, no picture.
-        var before = Item(await Json(await PrintAsync(admin, $"?competitionId={competition}")), shown.Reference);
+        var privatePrint = await Json(await PrintAsync(admin, $"?competitionId={competition}"));
+        var before = Item(privatePrint, shown.Reference);
         Assert.Equal(JsonValueKind.Null, before.GetProperty("concept").ValueKind);
         Assert.Equal(JsonValueKind.Null, before.GetProperty("image").ValueKind);
+        // The page is told why there is no picture: the competition, its private file field, how many printed works.
+        var reason = Assert.Single(privatePrint.GetProperty("privateFiles").EnumerateArray());
+        Assert.Equal(competition, reason.GetProperty("competitionId").GetInt32());
+        Assert.Equal("Fayllar", Assert.Single(reason.GetProperty("fields").EnumerateArray()).GetString());
+        Assert.Equal(1, reason.GetProperty("works").GetInt32());
 
         await SetFieldPublicAsync(admin, competition, "concept", true);
         await SetFieldPublicAsync(admin, competition, "files", true);
@@ -253,6 +259,7 @@ public sealed class AdminPrintTests : IDisposable
         var print = await Json(await PrintAsync(admin, $"?competitionId={competition}"));
         var refs = print.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("reference").GetString()).ToList();
         Assert.Equal([shown.Reference], refs);
+        Assert.Empty(print.GetProperty("privateFiles").EnumerateArray());
         Assert.DoesNotContain("Qaralama", print.ToString());
         _ = draft;
 
@@ -263,8 +270,10 @@ public sealed class AdminPrintTests : IDisposable
         // A file taken off public pages is not printed either.
         var fileId = Item(print, shown.Reference).GetProperty("image").GetProperty("fileId").GetInt32();
         await Json(await admin.PutAsJsonAsync($"/api/admin/submissions/{shown.Id}/files/{fileId}/visibility", new { hidden = true }));
-        var hidden = Item(await Json(await PrintAsync(admin, $"?competitionId={competition}")), shown.Reference);
-        Assert.Equal(JsonValueKind.Null, hidden.GetProperty("image").ValueKind);
+        var hiddenPrint = await Json(await PrintAsync(admin, $"?competitionId={competition}"));
+        Assert.Equal(JsonValueKind.Null, Item(hiddenPrint, shown.Reference).GetProperty("image").ValueKind);
+        // Its field is public, so the form is not the reason.
+        Assert.Empty(hiddenPrint.GetProperty("privateFiles").EnumerateArray());
     }
 
     [Fact]

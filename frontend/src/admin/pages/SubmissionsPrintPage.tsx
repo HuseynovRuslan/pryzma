@@ -194,9 +194,20 @@ function PrintView() {
           {ready
             ? failed > 0
               ? `Hazırdır. ${failed} şəkil yüklənmədi — o səhifələrdə yeri boş qalacaq.`
-              : 'Hazırdır. Bütün şəkillər yükləndi.'
+              : expected === 0 && shown.items.length > 0
+                ? 'Hazırdır. Bu seçimdə çap ediləcək şəkil yoxdur.'
+                : 'Hazırdır. Bütün şəkillər yükləndi.'
             : `Şəkillər yüklənir: ${settled} / ${expected}`}
         </p>
+        {shown.privateFiles?.map((p) => (
+          <p key={p.competitionId} className="pr-bar__warn" role="alert">
+            {p.works} işin şəkli çap olunmur: {p.fields.map((f) => `“${f}”`).join(', ')}{' '}
+            {p.fields.length > 1 ? 'sahələri' : 'sahəsi'} ictimai işarələnməyib
+            {shown.competitionTitle === null && <> ({p.competition})</>}. Şəkillərin çıxması üçün{' '}
+            <Link to={`/admin/competitions/${p.competitionId}?tab=form`}>təqdimat formasında</Link> həmin sahədə “Nəticələr
+            dərc olunandan sonra qalereyada göstər”i seçin — fayllar səsvermə açılanda və nəticədən sonra saytda da görünəcək.
+          </p>
+        ))}
         {shown.total > shown.items.length && (
           <p className="pr-bar__warn" role="alert">
             Seçimdə {shown.total} iş var; ilk {shown.items.length} iş göstərilir. Hamısını çap etmək üçün filtrlərlə

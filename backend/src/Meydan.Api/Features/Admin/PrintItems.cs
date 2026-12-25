@@ -96,6 +96,35 @@ public sealed class PrintItems(MeydanDbContext db, DocumentPages pages)
     }
 
     /// <summary>
+    /// Why these works — the ones without a picture — have none, where the reason is the form: they have files, but in
+    /// fields not marked public, which paper keeps private too. Per competition, so the page can name the setting.
+    /// A file an admin hid from the public is left out: marking its field public would not bring it back.
+    /// </summary>
+    public async Task<List<AdminPrintPrivateFilesDto>> PrivateFilesAsync(IReadOnlyList<int> withoutPicture, CancellationToken ct)
+    {
+        if (withoutPicture.Count == 0) return [];
+        var files = await db.SubmissionFiles.AsNoTracking()
+            .Where(f => withoutPicture.Contains(f.SubmissionId) && f.Field != null && !f.Field.IsPublicAfterResults && !f.HiddenFromPublic)
+            // A work with a public file has another reason (its safe copy is not ready, or failed).
+            .Where(f => !f.Submission.Files.Any(x => x.Field != null && x.Field.IsPublicAfterResults && !x.HiddenFromPublic))
+            .Select(f => new
+            {
+                f.SubmissionId, FieldId = f.Field!.Id, f.Field.Label, f.Field.SortOrder,
+                f.Field.CompetitionId, Competition = f.Field.Competition.Title,
+            })
+            .Distinct()
+            .ToListAsync(ct);
+        return files
+            .GroupBy(f => (f.CompetitionId, f.Competition))
+            .OrderBy(g => g.Key.CompetitionId)
+            .Select(g => new AdminPrintPrivateFilesDto(
+                g.Key.CompetitionId, g.Key.Competition,
+                g.OrderBy(f => f.SortOrder).ThenBy(f => f.FieldId).DistinctBy(f => f.FieldId).Select(f => f.Label).ToList(),
+                g.Select(f => f.SubmissionId).Distinct().Count()))
+            .ToList();
+    }
+
+    /// <summary>
     /// The work's whole material in the gallery's reading order — the chosen picture, the other pictures, then each
     /// PDF page by page — and how many PDF pages there are. A file whose safe copy is not ready is left out.
     /// </summary>
