@@ -244,9 +244,25 @@ public sealed record RefDto(int Id, string Name);
 /// The works whose files are only in fields that are not public. Their main picture is in this print (the admin's own
 /// document) and on no public page; in the finalists' package it is left out. Empty when none.
 /// </param>
+/// <param name="Criteria">
+/// The marks' names from the competition's own published criteria (PrintCriteria); empty when those are not a plain
+/// list, across competitions, and in the finalists' package — the page then prints the final's three.
+/// </param>
+/// <param name="Fields">The form's further answers the admin may put on this print; none across competitions.</param>
+/// <param name="Extras">What was asked for beyond the card, by work; a work with nothing to add is left out.</param>
 public sealed record AdminPrintDto(
     string? CompetitionTitle, int Total, int Limit, bool AuthorIncluded, IReadOnlyList<AdminPrintItemDto> Items,
-    IReadOnlyList<AdminPrintPrivateFilesDto> PrivateFiles);
+    IReadOnlyList<AdminPrintPrivateFilesDto> PrivateFiles, IReadOnlyList<string> Criteria,
+    IReadOnlyList<AdminPrintFieldDto> Fields, IReadOnlyList<AdminPrintExtraDto> Extras);
+
+/// <summary>A form field whose answers an admin may put on the print, public or not: its label, never an answer.</summary>
+public sealed record AdminPrintFieldDto(int Id, string Label);
+
+/// <param name="Id">The work.</param>
+/// <param name="Details">The chosen fields' answers, in the form's order.</param>
+/// <param name="Pictures">Its pictures besides the card's own, at most three, in the form's order.</param>
+public sealed record AdminPrintExtraDto(
+    int Id, IReadOnlyList<AdminPrintFactDto> Details, IReadOnlyList<AdminPrintImageDto> Pictures);
 
 /// <summary>
 /// The works of one competition whose files are all in fields the form does not mark public. Only the fields' labels

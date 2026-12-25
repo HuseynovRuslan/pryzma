@@ -153,6 +153,88 @@ public sealed class PrintItems(MeydanDbContext db, DocumentPages pages)
             .ToList();
     }
 
+    /// <summary>How many further pictures a work's page has room for.</summary>
+    private const int MorePictures = 3;
+
+    /// <summary>
+    /// The answers an admin may add to the print, in the form's order: written ones and choices that are not on the
+    /// sheet already (the title, the public description, public choices). Links and tick boxes say nothing on paper.
+    /// </summary>
+    public async Task<List<AdminPrintFieldDto>> FieldChoicesAsync(int competitionId, CancellationToken ct)
+    {
+        var fields = await db.CompetitionFields.AsNoTracking()
+            .Where(f => f.CompetitionId == competitionId && !f.IsSubmissionTitle)
+            .OrderBy(f => f.SortOrder).ThenBy(f => f.Id)
+            .Select(f => new { f.Id, f.Label, f.FieldType, f.IsPublicAfterResults })
+            .ToListAsync(ct);
+        var concept = fields.FirstOrDefault(f => f.IsPublicAfterResults && f.FieldType == CompetitionFieldType.LongText);
+        return fields
+            .Where(f => f.Id != concept?.Id && f.FieldType is CompetitionFieldType.ShortText or CompetitionFieldType.LongText
+                or CompetitionFieldType.Number or CompetitionFieldType.Select or CompetitionFieldType.Date)
+            .Where(f => !(f.IsPublicAfterResults && f.FieldType == CompetitionFieldType.Select))
+            .Select(f => new AdminPrintFieldDto(f.Id, f.Label))
+            .ToList();
+    }
+
+    /// <summary>
+    /// What the admin asked for beyond the card, for the admin's own print only: the chosen fields' answers and the
+    /// work's further pictures — of private fields too, because the admin ticked them for this one document. Nothing
+    /// becomes public by it. A file an admin hid stays out, and so does one without a safe copy.
+    /// </summary>
+    public async Task<List<AdminPrintExtraDto>> ExtrasAsync(
+        IReadOnlyList<AdminPrintItemDto> items, IReadOnlyList<AdminPrintFieldDto> chosen, bool morePictures, CancellationToken ct)
+    {
+        if (items.Count == 0 || (chosen.Count == 0 && !morePictures)) return [];
+        var works = items.Select(i => i.Id).ToList();
+        var fieldIds = chosen.Select(f => f.Id).ToList();
+        var answers = chosen.Count == 0
+            ? new Dictionary<(int, int), string>()
+            : (await db.SubmissionAnswers.AsNoTracking()
+                .Where(a => works.Contains(a.SubmissionId) && fieldIds.Contains(a.CompetitionFieldId) && a.Value != null)
+                .Select(a => new { a.SubmissionId, a.CompetitionFieldId, a.Value })
+                .ToListAsync(ct))
+            .Where(a => !string.IsNullOrWhiteSpace(a.Value))
+            .ToDictionary(a => (a.SubmissionId, a.CompetitionFieldId), a => a.Value!.Trim());
+        var pictures = morePictures ? await MorePicturesAsync(items, works, ct) : new Dictionary<int, List<AdminPrintImageDto>>();
+
+        var extras = new List<AdminPrintExtraDto>();
+        foreach (var id in works)
+        {
+            var details = chosen.Where(f => answers.ContainsKey((id, f.Id)))
+                .Select(f => new AdminPrintFactDto(f.Label, answers[(id, f.Id)])).ToList();
+            var further = pictures.GetValueOrDefault(id) ?? [];
+            if (details.Count > 0 || further.Count > 0) extras.Add(new AdminPrintExtraDto(id, details, further));
+        }
+        return extras;
+    }
+
+    private async Task<Dictionary<int, List<AdminPrintImageDto>>> MorePicturesAsync(
+        IReadOnlyList<AdminPrintItemDto> items, IReadOnlyList<int> works, CancellationToken ct)
+    {
+        var shown = items.Where(i => i.Image is not null).Select(i => i.Image!.FileId).ToList();
+        var files = await db.SubmissionFiles.AsNoTracking()
+            .Where(f => works.Contains(f.SubmissionId) && f.Field != null && !f.HiddenFromPublic && !shown.Contains(f.Id)
+                && f.PublicAssetStatus == PublicAssetStatus.Ready)
+            .OrderBy(f => f.Field!.SortOrder).ThenBy(f => f.Field!.Id).ThenBy(f => f.SortOrder).ThenBy(f => f.Id)
+            .Select(f => new
+            {
+                f.SubmissionId,
+                File = new PrintFile(
+                    new ImageCandidate(f.Id, f.ContentType, f.SortOrder, f.PublicAssetStatus, f.ThumbnailStatus,
+                        f.PublicAssetWidth, f.PublicAssetHeight, f.PreviewPage),
+                    f.StoragePath),
+            })
+            .ToListAsync(ct);
+        var result = new Dictionary<int, List<AdminPrintImageDto>>();
+        foreach (var work in files.GroupBy(f => f.SubmissionId, f => f.File))
+        {
+            var kept = work.Take(MorePictures).ToList();
+            var counts = await SubmissionImages.PdfPageCountsAsync(kept.Select(f => (f.Candidate, f.StoragePath)), pages, ct);
+            result[work.Key] = kept.Select(f => SubmissionImages.Pick(null, [f.Candidate], counts)).OfType<AdminPrintImageDto>().ToList();
+        }
+        return result;
+    }
+
     /// <summary>These works' files in fields not marked public: none an admin hid, none of a work with a public file.</summary>
     private IQueryable<SubmissionFile> PrivateFiles(IReadOnlyList<int> works) =>
         db.SubmissionFiles.AsNoTracking()

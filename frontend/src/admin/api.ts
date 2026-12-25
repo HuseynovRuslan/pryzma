@@ -639,6 +639,25 @@ export interface AdminPrint {
    * picture, the finalists' package leaves it out.
    */
   privateFiles?: AdminPrintPrivateFiles[]
+  /** The marks' names from the competition's published criteria; empty: the usual three (print.ts CRITERIA). */
+  criteria?: string[]
+  /** Answers of the form the admin may add to this print; empty across competitions and in the finalists' package. */
+  fields?: { id: number; label: string }[]
+  /** What was asked for beyond the card (PrintExtras), by work; a work with nothing to add is absent. */
+  extras?: AdminPrintExtra[]
+}
+
+/** A work's chosen answers and further pictures: on this one print only, whether or not their fields are public. */
+export interface AdminPrintExtra {
+  id: number
+  details: { label: string; value: string }[]
+  pictures: AdminPrintImage[]
+}
+
+/** What the admin adds to a print of one competition: field ids ("12,15") and the works' further pictures. */
+export interface PrintExtras {
+  fields?: string
+  morePictures?: string
 }
 
 /** The labels of a competition's private file fields, and how many printed works have their files only there. */
@@ -979,7 +998,7 @@ export const adminApi = {
    * The list's selection for the print view. Without a status filter, only works that can still win. The author's
    * name travels only with `includeAuthor`; contact and registration data never do.
    */
-  printSubmissions: (filters: SubmissionFilters, includeAuthor: boolean, signal?: AbortSignal, finalists = false) =>
+  printSubmissions: (filters: SubmissionFilters & PrintExtras, includeAuthor: boolean, signal?: AbortSignal, finalists = false) =>
     api<AdminPrint>(
       `/api/admin/submissions/print${qs({
         ...filters,

@@ -4,19 +4,31 @@ import { PageError, PageLoading } from '../../components/PageState'
 import { useApi } from '../../lib/useApi'
 import { useTitle } from '../../lib/useTitle'
 import { RequireAdmin } from '../AdminLayout'
-import { adminApi, type AdminPrint, type AdminPrintItem, type AdminPrintPrivateFiles, type SubmissionFilters } from '../api'
+import {
+  adminApi,
+  type AdminPrint,
+  type AdminPrintExtra,
+  type AdminPrintItem,
+  type AdminPrintPrivateFiles,
+  type SubmissionFilters,
+} from '../api'
 import { bakuDayEnd, bakuDayStart } from '../lib'
 import { BLIND_INSTRUCTION, chunk, CRITERIA, excerpt, PRINT_FILTER_KEYS, printHref, type PrintLayout } from '../print'
 import { PdfBadge } from '../PdfBadge'
-import { materialPages, useMaterial, usePictures, type MaterialPage, type Picture } from '../printPictures'
+import { materialPages, useMaterial, usePictures, usePrintPictures, type MaterialPage, type Picture } from '../printPictures'
 import './print.css'
 
 /**
  * The list's selection on paper: four works per A4 page — the jury's sheets — or one, the detailed PDF. Management
  * reads it, marks it and passes it round: reference, title, nomination, picture, public description, the author's
- * name (an internal document — shown unless the admin unticks it, owner, 7 October 2026), and the jury's three marks
- * (İdeya, Vizual / icra, Mövzuya uyğunluq, each of 10, and their sum of 30) with a note. Never a vote count or a
- * public rank; contact and registration data are not in the answer at all (AdminPrintDto).
+ * name (an internal document — shown unless the admin unticks it, owner, 7 October 2026), and the jury's marks, each
+ * of 10, with their sum and a note: the competition's own published criteria where they are a plain list, else the
+ * usual three (İdeya, Vizual / icra, Mövzuya uyğunluq). Never a vote count or a public rank; contact and registration
+ * data are not in the answer at all (AdminPrintDto).
+ *
+ * For one competition the admin may add more of the form to the sheet ("Vərəqdə göstər"): any written answer —
+ * materials, dimensions — and, one work to a page, up to three further pictures. Nothing is added unless ticked, and
+ * ticking publishes nothing.
  *
  * With `finalists=1` it prints the competition's frozen finalists only (D13): the jury's package. A work with a PDF
  * says "PDF · N səhifə" and, for two or more pages, shows its second page — the first is often only a cover (owner,
@@ -31,6 +43,11 @@ import './print.css'
 /** Description sizes tried on a full page, largest first (pt). A long one also goes into two columns. */
 const TEXT_SIZES = [10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7]
 const TWO_COLUMNS_FROM = 900
+
+/** Longer side of a further picture in print, px: three share a sheet's width, and there may be hundreds. */
+const MORE_PICTURE_PX = 900
+
+const NO_DETAILS: AdminPrintExtra['details'] = []
 
 /**
  * Outside the admin layout on purpose — no sidebar, no top bar, on screen or on paper — but behind the same gate:
@@ -52,6 +69,11 @@ function PrintView() {
   const [withAuthor, setWithAuthor] = useState(params.get('author') !== '0')
   const finalists = params.get('finalists') === '1'
   const [withMaterial, setWithMaterial] = useState(params.get('material') === '1')
+  const [fieldIds, setFieldIds] = useState<number[]>(() => (params.get('fields') ?? '').split(',').map(Number).filter((n) => n > 0))
+  const [withMore, setWithMore] = useState(params.get('pictures') === '1')
+  // Further pictures have room on a full page only.
+  const morePictures = withMore && layout === 1
+  const chosen = fieldIds.join(',')
 
   const filters: SubmissionFilters = Object.fromEntries(PRINT_FILTER_KEYS.map((k) => [k, params.get(k) ?? undefined]))
   const filterKey = PRINT_FILTER_KEYS.map((k) => `${k}=${params.get(k) ?? ''}`).join('&')
@@ -62,12 +84,14 @@ function PrintView() {
           ...filters,
           from: filters.from ? bakuDayStart(filters.from) : undefined,
           to: filters.to ? bakuDayEnd(filters.to) : undefined,
+          fields: chosen || undefined,
+          morePictures: morePictures ? 'true' : undefined,
         },
         withAuthor,
         signal,
         finalists,
       ),
-    [filterKey, withAuthor, finalists],
+    [filterKey, withAuthor, finalists, chosen, morePictures],
   )
 
   // The last answer stays on the page while the next one (with or without names) is on its way.
@@ -84,6 +108,13 @@ function PrintView() {
   const picture = usePictures(items)
   const appendix = useMemo(() => (withMaterial && items ? materialPages(items) : undefined), [withMaterial, items])
   const page = useMaterial(appendix)
+  const extras = useMemo(() => new Map(shown?.extras?.map((e) => [e.id, e])), [shown])
+  // Each further picture as a job of its own: the same work, another file.
+  const moreJobs = useMemo(
+    () => (morePictures ? items?.flatMap((i) => (extras.get(i.id)?.pictures ?? []).map((image) => ({ ...i, image }))) : undefined),
+    [morePictures, items, extras],
+  )
+  const morePicture = usePrintPictures(moreJobs, MORE_PICTURE_PX)
 
   const set = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
@@ -101,11 +132,14 @@ function PrintView() {
 
   const withImage = shown.items.filter((i) => i.image)
   const extra = appendix ?? []
-  const settled =
-    withImage.filter((i) => picture(i) !== undefined).length + extra.filter((p) => page(p) !== undefined).length
-  const failed = withImage.filter((i) => picture(i) === 'failed').length + extra.filter((p) => page(p) === 'failed').length
-  const expected = withImage.length + extra.length
+  const more = moreJobs ?? []
+  const pictures = [...withImage.map(picture), ...extra.map(page), ...more.map(morePicture)]
+  const settled = pictures.filter((p) => p !== undefined).length
+  const failed = pictures.filter((p) => p === 'failed').length
+  const expected = pictures.length
   const ready = settled === expected
+  const criteria = shown.criteria?.length ? shown.criteria : CRITERIA
+  const choices = finalists ? [] : (shown.fields ?? [])
   const sheets = layout === 1 ? shown.items.map((i) => [i]) : chunk(shown.items, 4)
   // The appendix follows the cards, numbered on from them.
   const total = sheets.length + extra.length
@@ -190,6 +224,38 @@ function PrintView() {
           </label>
         </div>
 
+        {!finalists && shown.fields && shown.competitionTitle !== null && (
+          <fieldset className="pr-layout">
+            <legend className="pr-layout__legend">Vərəqdə göstər</legend>
+            {choices.map((f) => (
+              <label key={f.id} className="pr-check">
+                <input
+                  type="checkbox"
+                  checked={fieldIds.includes(f.id)}
+                  onChange={(e) => {
+                    const next = e.target.checked ? [...fieldIds, f.id] : fieldIds.filter((id) => id !== f.id)
+                    setFieldIds(next)
+                    set({ fields: next.join(',') || null })
+                  }}
+                />
+                {f.label}
+              </label>
+            ))}
+            <label className="pr-check">
+              <input
+                type="checkbox"
+                checked={morePictures}
+                disabled={layout !== 1}
+                onChange={(e) => {
+                  setWithMore(e.target.checked)
+                  set({ pictures: e.target.checked ? '1' : null })
+                }}
+              />
+              Digər şəkillər (1 iş / səhifə)
+            </label>
+          </fieldset>
+        )}
+
         <p className="pr-bar__status" role="status">
           {ready
             ? failed > 0
@@ -207,6 +273,12 @@ function PrintView() {
             Seçimdə {shown.total} iş var; ilk {shown.items.length} iş göstərilir. Hamısını çap etmək üçün filtrlərlə
             seçimi daraldın.
           </p>
+        )}
+        {!finalists && withAuthor && (
+          <p className="pr-bar__hint">Münsiflər müəllifi bilməməlidirsə, çapdan əvvəl “Müəllif adını göstər”i söndürün.</p>
+        )}
+        {!finalists && (chosen || morePictures) && (
+          <p className="pr-bar__hint">“Vərəqdə göstər”də seçilənlər yalnız bu çapa əlavə olunur, saytda heç nə dəyişmir.</p>
         )}
         {finalists ? (
           <p className="pr-bar__hint">
@@ -234,13 +306,22 @@ function PrintView() {
                 page={i + 1}
                 pages={total}
                 juror={finalists}
+                criteria={criteria}
+                details={extras.get(group[0].id)?.details ?? NO_DETAILS}
+                more={more.filter((j) => j.id === group[0].id).map(morePicture)}
               />
             ) : (
               <section key={group[0].id} className="pr-sheet pr-sheet--four" aria-label={`Səhifə ${i + 1}`}>
                 <SheetHead competition={shown.competitionTitle} juror={finalists} />
                 <div className="pr-grid">
                   {group.map((item) => (
-                    <Card key={item.id} item={item} picture={picture(item)} />
+                    <Card
+                      key={item.id}
+                      item={item}
+                      picture={picture(item)}
+                      criteria={criteria}
+                      details={extras.get(item.id)?.details ?? NO_DETAILS}
+                    />
                   ))}
                 </div>
                 <SheetFoot page={i + 1} pages={total} />
@@ -294,6 +375,9 @@ function FullPage({
   page,
   pages,
   juror,
+  criteria,
+  details,
+  more,
 }: {
   item: AdminPrintItem
   picture: Picture | undefined
@@ -301,12 +385,15 @@ function FullPage({
   page: number
   pages: number
   juror: boolean
+  criteria: readonly string[]
+  details: AdminPrintExtra['details']
+  more: (Picture | undefined)[]
 }) {
   const sheet = useRef<HTMLElement>(null)
   const text = useRef<HTMLDivElement>(null)
   const [tooLong, setTooLong] = useState(false)
 
-  // The description is set in the largest size at which the whole page fits on one A4 sheet. The picture takes
+  // The description and the chosen answers are set in the largest size at which the whole page fits on one A4 sheet. The picture takes
   // whatever height is left (down to a minimum), so only the text can push the page over; when not even the
   // smallest size fits, the page is allowed to run on rather than cut anything off, and the screen says so.
   useLayoutEffect(() => {
@@ -315,8 +402,10 @@ function FullPage({
     if (!el || !body) return
     const fits = () => el.scrollHeight <= el.clientHeight + 1
     const measure = () => {
-      const columns = (item.concept?.length ?? 0) >= TWO_COLUMNS_FROM ? 2 : 1
-      body.style.columnCount = String(columns)
+      // Always against one sheet: a page already let run on has no height of its own, and anything "fits" it.
+      el.classList.remove('pr-sheet--long')
+      const length = (item.concept?.length ?? 0) + details.reduce((n, d) => n + d.value.length, 0)
+      body.style.columnCount = length >= TWO_COLUMNS_FROM ? '2' : '1'
       for (const size of TEXT_SIZES) {
         body.style.fontSize = `${size}pt`
         if (fits()) {
@@ -324,6 +413,7 @@ function FullPage({
           return
         }
       }
+      el.classList.add('pr-sheet--long')
       setTooLong(true)
     }
     measure()
@@ -334,7 +424,7 @@ function FullPage({
     return () => {
       alive = false
     }
-  }, [item.concept, item.title, item.author, item.facts])
+  }, [item.concept, item.title, item.author, item.facts, details, more.length, criteria])
 
   return (
     <section
@@ -348,16 +438,34 @@ function FullPage({
       <PdfBadge item={item} />
       <FullMaterialLink item={item} />
       <Figure item={item} picture={picture} />
-      {item.concept && (
+      {more.length > 0 && (
+        <div className="pr-more">
+          {more.map((p, i) => (
+            <figure key={i} className="pr-more__figure">
+              {p === undefined || p === 'failed' ? (
+                <span className="pr-figure__none">{p ? 'Şəkil yüklənmədi' : 'Şəkil yüklənir…'}</span>
+              ) : (
+                <img className="pr-figure__img" src={p.url} alt={`${item.reference ?? ''} — digər şəkil ${i + 1}`} />
+              )}
+            </figure>
+          ))}
+        </div>
+      )}
+      {(item.concept || details.length > 0) && (
         <div className="pr-concept">
-          {item.conceptLabel && <p className="pr-concept__label">{item.conceptLabel}</p>}
+          {item.concept && item.conceptLabel && <p className="pr-concept__label">{item.conceptLabel}</p>}
           <div ref={text} className="pr-concept__text">
             {item.concept}
+            {details.map((d, i) => (
+              <p key={i} className="pr-detail">
+                <strong>{d.label}:</strong> {d.value}
+              </p>
+            ))}
           </div>
         </div>
       )}
       <div className="pr-eval">
-        <Marks />
+        <Marks criteria={criteria} />
         <p className="pr-eval__note">Qeyd:</p>
         <span className="pr-eval__line" aria-hidden="true" />
         <span className="pr-eval__line" aria-hidden="true" />
@@ -374,9 +482,21 @@ function FullPage({
 
 // ---- four works per page --------------------------------------------------------------------------------------
 
-function Card({ item, picture }: { item: AdminPrintItem; picture: Picture | undefined }) {
+function Card({
+  item,
+  picture,
+  criteria,
+  details,
+}: {
+  item: AdminPrintItem
+  picture: Picture | undefined
+  criteria: readonly string[]
+  details: AdminPrintExtra['details']
+}) {
+  // A card has room for a few lines: with answers beside it the description is cut shorter, and many answers share it.
+  const lines = details.length > 2 ? 1 : 2
   return (
-    <article className="pr-card" aria-label={item.reference ?? item.title}>
+    <article className={`pr-card${details.length > 0 ? ' pr-card--details' : ''}`} aria-label={item.reference ?? item.title}>
       <p className="pr-card__ref tabular">
         {item.reference ?? '—'}
         <PdfBadge item={item} />
@@ -386,8 +506,17 @@ function Card({ item, picture }: { item: AdminPrintItem; picture: Picture | unde
       <Meta item={item} />
       <Figure item={item} picture={picture} />
       {item.concept && <p className="pr-card__concept">{excerpt(item.concept)}</p>}
+      {details.length > 0 && (
+        <div className="pr-card__details" data-lines={lines}>
+          {details.map((d, i) => (
+            <p key={i} className="pr-card__detail">
+              <strong>{d.label}:</strong> {excerpt(d.value, lines * 75)}
+            </p>
+          ))}
+        </div>
+      )}
       <div className="pr-card__eval">
-        <Marks />
+        <Marks criteria={criteria} />
         <p className="pr-card__note">
           Qeyd: <span className="pr-eval__rest" aria-hidden="true" />
         </p>
@@ -452,11 +581,11 @@ function AppendixPage({
   )
 }
 
-/** The marks, as lines to write on: the three criteria and their sum. No vote, no rank — the jury judges blind to them. */
-function Marks() {
+/** The marks, as lines to write on: the criteria and their sum. No vote, no rank — the jury judges blind to them. */
+function Marks({ criteria }: { criteria: readonly string[] }) {
   return (
     <dl className="pr-marks">
-      {CRITERIA.map((c) => (
+      {criteria.map((c) => (
         <div key={c} className="pr-marks__row">
           <dt>{c}:</dt>
           <dd>
@@ -467,7 +596,7 @@ function Marks() {
       <div className="pr-marks__row pr-marks__row--sum">
         <dt>Cəm:</dt>
         <dd>
-          <span className="pr-eval__blank" aria-hidden="true" /> / 30
+          <span className="pr-eval__blank" aria-hidden="true" /> / {criteria.length * 10}
         </dd>
       </div>
     </dl>
