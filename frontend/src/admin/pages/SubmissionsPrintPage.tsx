@@ -69,6 +69,7 @@ function PrintView() {
   const [withAuthor, setWithAuthor] = useState(params.get('author') !== '0')
   const finalists = params.get('finalists') === '1'
   const [withMaterial, setWithMaterial] = useState(params.get('material') === '1')
+  const [withMarks, setWithMarks] = useState(params.get('marks') === '1')
   const [fieldIds, setFieldIds] = useState<number[]>(() => (params.get('fields') ?? '').split(',').map(Number).filter((n) => n > 0))
   const [withMore, setWithMore] = useState(params.get('pictures') === '1')
   // Further pictures have room on a full page only.
@@ -138,7 +139,9 @@ function PrintView() {
   const failed = pictures.filter((p) => p === 'failed').length
   const expected = pictures.length
   const ready = settled === expected
-  const criteria = shown.criteria?.length ? shown.criteria : CRITERIA
+  // A box for the jury's votes, unless the admin asks for marks. The finalists' package is always marked: its sums are
+  // entered in the competition's final by the same criteria.
+  const criteria = !finalists && !withMarks ? null : shown.criteria?.length ? shown.criteria : CRITERIA
   const choices = finalists ? [] : (shown.fields ?? [])
   const sheets = layout === 1 ? shown.items.map((i) => [i]) : chunk(shown.items, 4)
   // The appendix follows the cards, numbered on from them.
@@ -222,6 +225,19 @@ function PrintView() {
             />
             PDF-lərin bütün səhifələrini əlavə et
           </label>
+          {!finalists && (
+            <label className="pr-check">
+              <input
+                type="checkbox"
+                checked={withMarks}
+                onChange={(e) => {
+                  setWithMarks(e.target.checked)
+                  set({ marks: e.target.checked ? '1' : null })
+                }}
+              />
+              Meyarlar üzrə bal xanaları
+            </label>
+          )}
         </div>
 
         {!finalists && shown.fields && shown.competitionTitle !== null && (
@@ -385,7 +401,8 @@ function FullPage({
   page: number
   pages: number
   juror: boolean
-  criteria: readonly string[]
+  /** Null: the jury votes on this sheet instead of marking it. */
+  criteria: readonly string[] | null
   details: AdminPrintExtra['details']
   more: (Picture | undefined)[]
 }) {
@@ -465,7 +482,7 @@ function FullPage({
         </div>
       )}
       <div className="pr-eval">
-        <Marks criteria={criteria} />
+        {criteria ? <Marks criteria={criteria} /> : <Votes />}
         <p className="pr-eval__note">Qeyd:</p>
         <span className="pr-eval__line" aria-hidden="true" />
         <span className="pr-eval__line" aria-hidden="true" />
@@ -490,7 +507,7 @@ function Card({
 }: {
   item: AdminPrintItem
   picture: Picture | undefined
-  criteria: readonly string[]
+  criteria: readonly string[] | null
   details: AdminPrintExtra['details']
 }) {
   // A card has room for a few lines: with answers beside it the description is cut shorter, and many answers share it.
@@ -516,7 +533,7 @@ function Card({
         </div>
       )}
       <div className="pr-card__eval">
-        <Marks criteria={criteria} />
+        {criteria ? <Marks criteria={criteria} /> : <Votes />}
         <p className="pr-card__note">
           Qeyd: <span className="pr-eval__rest" aria-hidden="true" />
         </p>
@@ -578,6 +595,16 @@ function AppendixPage({
       </figure>
       <SheetFoot page={page} pages={pages} reference={item.reference} />
     </section>
+  )
+}
+
+/** The jury's own votes, as an empty box to write in. Never the public's: no count is printed here. */
+function Votes() {
+  return (
+    <div className="pr-votes">
+      <p className="pr-votes__label">Münsif səsləri:</p>
+      <div className="pr-votes__box" aria-hidden="true" />
+    </div>
   )
 }
 
