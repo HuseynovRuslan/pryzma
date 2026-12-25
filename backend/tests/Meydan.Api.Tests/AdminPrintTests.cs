@@ -361,11 +361,12 @@ public sealed class AdminPrintTests : IDisposable
         Assert.Empty(plain.GetProperty("extras").EnumerateArray());
         Assert.DoesNotContain("Gizli simvollar", plain.GetRawText());
 
-        // Ticked: that answer and the further pictures, never the other private one, and never a field of another form.
+        // Ticked: that answer and the further pictures, never the other private one, and nothing that is not a choice.
         var symbols = _factory.WithDb(db => db.CompetitionFields.Single(f => f.CompetitionId == competition && f.Key == "symbols"));
-        var foreign = _factory.WithDb(db => db.CompetitionFields.First(f => f.CompetitionId != competition).Id);
+        var title = _factory.WithDb(db => db.CompetitionFields.Single(f => f.CompetitionId == competition && f.IsSubmissionTitle).Id);
+        Assert.DoesNotContain(title, choices.Values);
         Assert.Equal(symbols.Id, choices[symbols.Label]);
-        var ticked = await Json(await PrintAsync(admin, $"?competitionId={competition}&fields={symbols.Id},{foreign},x&morePictures=true"));
+        var ticked = await Json(await PrintAsync(admin, $"?competitionId={competition}&fields={symbols.Id},{title},x&morePictures=true"));
         var extra = Assert.Single(ticked.GetProperty("extras").EnumerateArray());
         Assert.Equal(draft.Id, extra.GetProperty("id").GetInt32());
         var detail = Assert.Single(extra.GetProperty("details").EnumerateArray());
@@ -421,11 +422,15 @@ public sealed class AdminPrintTests : IDisposable
 
         var res = await PrintAsync(admin, $"?competitionId={competition}");
         var body = await res.Content.ReadAsStringAsync();
-        var page = Item(await Json(res), work.Reference);
+        var print = await Json(res);
+        var page = Item(print, work.Reference);
         var fact = Assert.Single(page.GetProperty("facts").EnumerateArray());
         Assert.Equal("Nominasiya", fact.GetProperty("label").GetString());
         Assert.Equal("Simvol", fact.GetProperty("value").GetString());
+        // The private answer is nowhere in the response; its field's name only among what the admin may tick.
         Assert.DoesNotContain("Sumqayıt", body);
-        Assert.DoesNotContain("Yaşadığı rayon", body);
+        Assert.DoesNotContain("Yaşadığı rayon", print.GetProperty("items").GetRawText());
+        Assert.Contains(print.GetProperty("fields").EnumerateArray(), f => f.GetProperty("label").GetString() == "Yaşadığı rayon");
+        Assert.Empty(print.GetProperty("extras").EnumerateArray());
     }
 }
