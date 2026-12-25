@@ -93,7 +93,9 @@ public sealed class AdminSubmissionsController(
         var competitionTitle = competitionIds.Count == 1
             ? await db.Competitions.AsNoTracking().Where(c => c.Id == competitionIds[0]).Select(c => c.Title).FirstAsync(ct)
             : null;
-        return new AdminPrintDto(competitionTitle, total, PrintLimit, includeAuthor, items);
+        var withoutPicture = items.Where(i => i.Image is null).Select(i => i.Id).ToList();
+        return new AdminPrintDto(competitionTitle, total, PrintLimit, includeAuthor, items,
+            await printItems.PrivateFilesAsync(withoutPicture, ct));
     }
 
     [HttpGet("{id:int}")]

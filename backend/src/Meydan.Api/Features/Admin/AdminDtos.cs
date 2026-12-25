@@ -240,8 +240,18 @@ public sealed record RefDto(int Id, string Name);
 /// </summary>
 /// <param name="CompetitionTitle">The competition, when the selection is one competition's; null across several.</param>
 /// <param name="Total">How many works match. More than <paramref name="Limit"/> are not sent; the page says so.</param>
+/// <param name="PrivateFiles">Why works have no picture: their files are in fields that are not public. Empty when none.</param>
 public sealed record AdminPrintDto(
-    string? CompetitionTitle, int Total, int Limit, bool AuthorIncluded, IReadOnlyList<AdminPrintItemDto> Items);
+    string? CompetitionTitle, int Total, int Limit, bool AuthorIncluded, IReadOnlyList<AdminPrintItemDto> Items,
+    IReadOnlyList<AdminPrintPrivateFilesDto> PrivateFiles);
+
+/// <summary>
+/// The works of one competition that print without a picture although they have files: every such file is in a field
+/// the form does not mark public. Only the fields' labels and a count — nothing of the files themselves.
+/// </summary>
+/// <param name="Fields">The labels of those file fields, in the form's order.</param>
+/// <param name="Works">How many of the printed works are affected.</param>
+public sealed record AdminPrintPrivateFilesDto(int CompetitionId, string Competition, IReadOnlyList<string> Fields, int Works);
 
 /// <param name="Category">The category, for a competition that has categories.</param>
 /// <param name="Facts">Public choice answers that sort the works (e.g. "Nominasiya: …"), in the form's order.</param>

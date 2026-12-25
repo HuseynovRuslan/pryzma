@@ -239,6 +239,39 @@ describe('the submissions print view', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/admin/submissions?competitionId=7&status=Approved')
   })
 
+  it('says why there are no pictures when the file field is private, with the way to the form', async () => {
+    adminApi.printSubmissions.mockResolvedValueOnce(
+      print([item(1, { image: null }), item(2, { image: null })], {
+        privateFiles: [{ competitionId: 7, competition: '“Yeni il yolkası” dizayn müsabiqəsi', fields: ['Fayllar'], works: 2 }],
+      }),
+    )
+    const { unmount } = show()
+    const warning = await screen.findByRole('alert')
+    expect(warning).toHaveTextContent('2 işin şəkli çap olunmur: “Fayllar” sahəsi ictimai işarələnməyib.')
+    expect(warning).toHaveTextContent('“Nəticələr dərc olunandan sonra qalereyada göstər”')
+    expect(within(warning).getByRole('link', { name: 'təqdimat formasında' })).toHaveAttribute('href', '/admin/competitions/7?tab=form')
+    // On the toolbar only — nothing of it reaches a sheet — and the status no longer claims pictures were loaded.
+    expect(warning.closest('.pr-bar')).not.toBeNull()
+    expect(screen.getByText('Hazırdır. Bu seçimdə çap ediləcək şəkil yoxdur.')).toBeInTheDocument()
+    unmount()
+
+    // Across competitions each is named; with nothing private there is no warning.
+    adminApi.printSubmissions.mockResolvedValueOnce(
+      print([item(1, { image: null }), item(2)], {
+        competitionTitle: null,
+        privateFiles: [{ competitionId: 9, competition: 'Bildirçin', fields: ['Loqo', 'Üz qabığı'], works: 1 }],
+      }),
+    )
+    const second = show()
+    expect(await screen.findByRole('alert')).toHaveTextContent('1 işin şəkli çap olunmur: “Loqo”, “Üz qabığı” sahələri ictimai işarələnməyib (Bildirçin).')
+    second.unmount()
+
+    adminApi.printSubmissions.mockResolvedValueOnce(print([item(1)], { privateFiles: [] }))
+    show()
+    await screen.findByRole('region', { name: 'Səhifə 1' })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('says when the selection is larger than one print, and when nothing matches', async () => {
     adminApi.printSubmissions.mockResolvedValueOnce(print([item(1)], { total: 340 }))
     const { unmount } = show()
