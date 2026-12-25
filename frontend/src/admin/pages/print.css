@@ -341,6 +341,18 @@
   font-weight: 700;
 }
 
+/* Or the jury's votes: a label and an empty box, as tall together as four marks and their sum. */
+.pr-votes__label {
+  margin: 0;
+  font-weight: 700;
+}
+
+.pr-votes__box {
+  margin-top: 2mm;
+  height: 29mm;
+  border: 0.25mm solid var(--pr-muted);
+}
+
 /* The jury's sheets: the head wraps so the instruction runs the full width under the competition and the juror. */
 .pr-head--jury {
   flex-wrap: wrap;
@@ -505,6 +517,11 @@
 
 .pr-card__eval .pr-eval__blank {
   inline-size: 11mm;
+}
+
+.pr-card__eval .pr-votes__box {
+  margin-top: 1.5mm;
+  height: 19mm;
 }
 
 .pr-card__note {

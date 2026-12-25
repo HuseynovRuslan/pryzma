@@ -69,7 +69,7 @@ const show = (at = '/admin/submissions/print?competitionId=7') =>
 const sheets = (container: HTMLElement) => container.querySelectorAll('.pr-sheet')
 
 describe('the submissions print view', () => {
-  it('prints four works per page by default, each card with the jury\'s three marks and their sum — never a vote', async () => {
+  it('prints four works per page by default, each card with a box for the jury\'s votes — never the public\'s', async () => {
     adminApi.printSubmissions.mockResolvedValue(print([1, 2, 3, 4, 5].map((n) => item(n))))
     const { container } = show()
 
@@ -85,12 +85,12 @@ describe('the submissions print view', () => {
     expect(within(card).getByText('SUB-2026-00002')).toBeInTheDocument()
     expect(within(card).getByText('Nominasiya: Simvol və Loqotip Dizaynı')).toBeInTheDocument()
     expect(within(card).getByText('Konsept 2: qala, dəniz və neft.')).toBeInTheDocument()
-    for (const criterion of ['İdeya:', 'Vizual / icra:', 'Mövzuya uyğunluq:']) expect(within(card).getByText(criterion)).toBeInTheDocument()
-    expect(within(card).getAllByText('/ 10')).toHaveLength(3)
-    expect(within(card).getByText('Cəm:')).toBeInTheDocument()
-    expect(within(card).getByText('/ 30')).toBeInTheDocument()
+    expect(within(card).getByText('Münsif səsləri:')).toBeInTheDocument()
+    expect(card.querySelector('.pr-votes__box')).toBeEmptyDOMElement()
+    expect(within(card).queryByText('İdeya:')).not.toBeInTheDocument()
+    expect(within(card).queryByText('Cəm:')).not.toBeInTheDocument()
     expect(within(card).getByText(/Qeyd:/)).toBeInTheDocument()
-    expect(container.querySelector('.pr-pages')!.textContent).not.toMatch(/səs|Səs|reytinq|sıralama/)
+    expect(container.querySelector('.pr-pages')!.textContent!.split('Münsif səsləri:').join('')).not.toMatch(/səs|Səs|reytinq|sıralama/)
     expect(screen.getByText('Səhifə 2 / 2')).toBeInTheDocument()
     expect(container.querySelector('.pr-bar__meta')).toHaveTextContent('5 iş · 2 səhifə (A4)')
     // The request carries the list's filters, no names unless asked, and not the finalists.
@@ -98,7 +98,7 @@ describe('the submissions print view', () => {
     expect(adminApi.printSubmissions).toHaveBeenCalledWith(expect.objectContaining({ competitionId: '7' }), true, expect.anything(), false)
   })
 
-  it('prints one work per page as the detailed PDF, with the same marks and page numbers', async () => {
+  it('prints one work per page as the detailed PDF, with the same votes box and page numbers', async () => {
     adminApi.printSubmissions.mockResolvedValue(print([item(1), item(2), item(3)]))
     const { container } = show()
     await screen.findByRole('region', { name: 'Səhifə 1' })
@@ -108,7 +108,7 @@ describe('the submissions print view', () => {
     expect(sheets(container)).toHaveLength(3)
     const second = screen.getByRole('region', { name: 'Səhifə 2: SUB-2026-00002' })
     expect(within(second).getByRole('heading', { name: 'Əmircanın ruhu 2' })).toBeInTheDocument()
-    expect(within(second).getByText('Mövzuya uyğunluq:')).toBeInTheDocument()
+    expect(within(second).getByText('Münsif səsləri:')).toBeInTheDocument()
     expect(within(second).getByText('Qeyd:')).toBeInTheDocument()
     expect(within(second).getByText('Səhifə 2 / 3')).toBeInTheDocument()
   })
@@ -284,9 +284,39 @@ describe('the submissions print view', () => {
     expect(screen.queryByText(/ictimai işarələnməyib/)).not.toBeInTheDocument()
   })
 
+  it('prints marks instead of the votes when the admin asks: the usual three, on either layout', async () => {
+    adminApi.printSubmissions.mockResolvedValue(print([item(1)]))
+    show()
+    const box = await screen.findByRole('checkbox', { name: 'Meyarlar üzrə bal xanaları' })
+    expect(box).not.toBeChecked()
+    await userEvent.click(box)
+    expect(screen.getByTestId('where')).toHaveTextContent('marks=1')
+    const sheet = () => screen.getByRole('region', { name: /^Səhifə 1/ })
+    for (const criterion of ['İdeya:', 'Vizual / icra:', 'Mövzuya uyğunluq:', 'Cəm:']) expect(within(sheet()).getByText(criterion)).toBeInTheDocument()
+    expect(within(sheet()).getAllByText('/ 10')).toHaveLength(3)
+    expect(within(sheet()).getByText('/ 30')).toBeInTheDocument()
+    expect(within(sheet()).queryByText('Münsif səsləri:')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: '1 iş / səhifə (ətraflı PDF)' }))
+    expect(within(sheet()).getByText('/ 30')).toBeInTheDocument()
+    await userEvent.click(box)
+    expect(within(sheet()).getByText('Münsif səsləri:')).toBeInTheDocument()
+    expect(within(sheet()).queryByText('/ 30')).not.toBeInTheDocument()
+    expect(screen.getByTestId('where')).not.toHaveTextContent('marks=')
+  })
+
+  it('keeps the marks in the finalists\' package, whose sums the final is entered by', async () => {
+    adminApi.printSubmissions.mockResolvedValue(print([item(1)]))
+    show('/admin/submissions/print?competitionId=7&finalists=1')
+    const card = within(await screen.findByRole('region', { name: 'Səhifə 1' })).getByRole('article')
+    expect(within(card).getByText('/ 30')).toBeInTheDocument()
+    expect(within(card).queryByText('Münsif səsləri:')).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Meyarlar üzrə bal xanaları' })).not.toBeInTheDocument()
+  })
+
   it('marks by the competition\'s own published criteria, summed for as many as there are', async () => {
     adminApi.printSubmissions.mockResolvedValue(print([item(1)], { criteria: ['Yaradıcılıq', 'Reallıq', 'Görünüş', 'Təqdimat'], fields: [], extras: [] }))
-    show()
+    show('/admin/submissions/print?competitionId=7&marks=1')
     const card = within(await screen.findByRole('region', { name: 'Səhifə 1' })).getByRole('article')
     for (const criterion of ['Yaradıcılıq:', 'Reallıq:', 'Görünüş:', 'Təqdimat:']) expect(within(card).getByText(criterion)).toBeInTheDocument()
     expect(within(card).queryByText('İdeya:')).not.toBeInTheDocument()
