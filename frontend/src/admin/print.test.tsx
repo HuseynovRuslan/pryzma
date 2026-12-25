@@ -239,37 +239,49 @@ describe('the submissions print view', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/admin/submissions?competitionId=7&status=Approved')
   })
 
-  it('says why there are no pictures when the file field is private, with the way to the form', async () => {
+  it('prints the main picture from a private file field and says the site does not show it', async () => {
+    adminApi.printSubmissions.mockResolvedValue(
+      print([item(1), item(2)], {
+        privateFiles: [{ competitionId: 7, competition: '“Yeni il yolkası” dizayn müsabiqəsi', fields: ['Fayllar'], works: 2 }],
+      }),
+    )
+    const { container } = show()
+    const note = await screen.findByText(/2 işin yalnız əsas şəkli çap olunur: “Fayllar” sahəsi ictimai işarələnməyib\. Bu şəkillər saytda görünmür\./)
+    // On the toolbar only, and no alarm: the pictures are there.
+    expect(note.closest('.pr-bar')).not.toBeNull()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await waitFor(() => expect(container.querySelectorAll('.pr-figure__img')).toHaveLength(2))
+  })
+
+  it('says why the jury\'s package has no pictures when the file field is private, with the way to the form', async () => {
     adminApi.printSubmissions.mockResolvedValueOnce(
       print([item(1, { image: null }), item(2, { image: null })], {
         privateFiles: [{ competitionId: 7, competition: '“Yeni il yolkası” dizayn müsabiqəsi', fields: ['Fayllar'], works: 2 }],
       }),
     )
-    const { unmount } = show()
+    const { unmount } = show('/admin/submissions/print?competitionId=7&finalists=1')
     const warning = await screen.findByRole('alert')
     expect(warning).toHaveTextContent('2 işin şəkli çap olunmur: “Fayllar” sahəsi ictimai işarələnməyib.')
     expect(warning).toHaveTextContent('“Nəticələr dərc olunandan sonra qalereyada göstər”')
     expect(within(warning).getByRole('link', { name: 'təqdimat formasında' })).toHaveAttribute('href', '/admin/competitions/7?tab=form')
-    // On the toolbar only — nothing of it reaches a sheet — and the status no longer claims pictures were loaded.
-    expect(warning.closest('.pr-bar')).not.toBeNull()
     expect(screen.getByText('Hazırdır. Bu seçimdə çap ediləcək şəkil yoxdur.')).toBeInTheDocument()
     unmount()
 
-    // Across competitions each is named; with nothing private there is no warning.
+    // Across competitions each is named; with nothing private there is no note.
     adminApi.printSubmissions.mockResolvedValueOnce(
-      print([item(1, { image: null }), item(2)], {
+      print([item(1), item(2)], {
         competitionTitle: null,
         privateFiles: [{ competitionId: 9, competition: 'Bildirçin', fields: ['Loqo', 'Üz qabığı'], works: 1 }],
       }),
     )
     const second = show()
-    expect(await screen.findByRole('alert')).toHaveTextContent('1 işin şəkli çap olunmur: “Loqo”, “Üz qabığı” sahələri ictimai işarələnməyib (Bildirçin).')
+    expect(await screen.findByText(/1 işin yalnız əsas şəkli çap olunur: “Loqo”, “Üz qabığı” sahələri ictimai işarələnməyib \(Bildirçin\)\./)).toBeInTheDocument()
     second.unmount()
 
     adminApi.printSubmissions.mockResolvedValueOnce(print([item(1)], { privateFiles: [] }))
     show()
     await screen.findByRole('region', { name: 'Səhifə 1' })
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText(/ictimai işarələnməyib/)).not.toBeInTheDocument()
   })
 
   it('says when the selection is larger than one print, and when nothing matches', async () => {

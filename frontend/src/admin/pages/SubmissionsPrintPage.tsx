@@ -4,7 +4,7 @@ import { PageError, PageLoading } from '../../components/PageState'
 import { useApi } from '../../lib/useApi'
 import { useTitle } from '../../lib/useTitle'
 import { RequireAdmin } from '../AdminLayout'
-import { adminApi, type AdminPrint, type AdminPrintItem, type SubmissionFilters } from '../api'
+import { adminApi, type AdminPrint, type AdminPrintItem, type AdminPrintPrivateFiles, type SubmissionFilters } from '../api'
 import { bakuDayEnd, bakuDayStart } from '../lib'
 import { BLIND_INSTRUCTION, chunk, CRITERIA, excerpt, PRINT_FILTER_KEYS, printHref, type PrintLayout } from '../print'
 import { PdfBadge } from '../PdfBadge'
@@ -200,13 +200,7 @@ function PrintView() {
             : `Şəkillər yüklənir: ${settled} / ${expected}`}
         </p>
         {shown.privateFiles?.map((p) => (
-          <p key={p.competitionId} className="pr-bar__warn" role="alert">
-            {p.works} işin şəkli çap olunmur: {p.fields.map((f) => `“${f}”`).join(', ')}{' '}
-            {p.fields.length > 1 ? 'sahələri' : 'sahəsi'} ictimai işarələnməyib
-            {shown.competitionTitle === null && <> ({p.competition})</>}. Şəkillərin çıxması üçün{' '}
-            <Link to={`/admin/competitions/${p.competitionId}?tab=form`}>təqdimat formasında</Link> həmin sahədə “Nəticələr
-            dərc olunandan sonra qalereyada göstər”i seçin — fayllar səsvermə açılanda və nəticədən sonra saytda da görünəcək.
-          </p>
+          <PrivateFilesNote key={p.competitionId} p={p} printed={!finalists} named={shown.competitionTitle === null} />
         ))}
         {shown.total > shown.items.length && (
           <p className="pr-bar__warn" role="alert">
@@ -266,6 +260,28 @@ function PrintView() {
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * The works whose files are in a field that is not public. The admin's own print shows their picture and says that the
+ * site does not; the jury's package leaves it out, and says how to change that.
+ */
+function PrivateFilesNote({ p, printed, named }: { p: AdminPrintPrivateFiles; printed: boolean; named: boolean }) {
+  const fields = `${p.fields.map((f) => `“${f}”`).join(', ')} ${p.fields.length > 1 ? 'sahələri' : 'sahəsi'}`
+  const competition = named ? ` (${p.competition})` : ''
+  if (printed)
+    return (
+      <p className="pr-bar__hint">
+        {p.works} işin yalnız əsas şəkli çap olunur: {fields} ictimai işarələnməyib{competition}. Bu şəkillər saytda görünmür.
+      </p>
+    )
+  return (
+    <p className="pr-bar__warn" role="alert">
+      {p.works} işin şəkli çap olunmur: {fields} ictimai işarələnməyib{competition}. Şəkillərin çıxması üçün{' '}
+      <Link to={`/admin/competitions/${p.competitionId}?tab=form`}>təqdimat formasında</Link> həmin sahədə “Nəticələr dərc
+      olunandan sonra qalereyada göstər”i seçin — fayllar səsvermə açılanda və nəticədən sonra saytda da görünəcək.
+    </p>
   )
 }
 

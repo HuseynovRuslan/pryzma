@@ -1,4 +1,5 @@
 using Meydan.Api.Features.Voting;
+using Meydan.Domain.Entities;
 using Meydan.Domain.Enums;
 using Meydan.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -96,17 +97,41 @@ public sealed class PrintItems(MeydanDbContext db, DocumentPages pages)
     }
 
     /// <summary>
-    /// Why these works — the ones without a picture — have none, where the reason is the form: they have files, but in
-    /// fields not marked public, which paper keeps private too. Per competition, so the page can name the setting.
-    /// A file an admin hid from the public is left out: marking its field public would not bring it back.
+    /// For the admin's own print of a selection: the main picture of works that have none in a public field, taken from
+    /// their files in fields not marked public — the picture the admin list already shows for them. Such a file is still
+    /// on no public page, in no jury document and not in the appendix; this only fills the card's picture. Works with a
+    /// public file are left alone (their copy is not ready, or failed), and so is a file an admin hid.
     /// </summary>
-    public async Task<List<AdminPrintPrivateFilesDto>> PrivateFilesAsync(IReadOnlyList<int> withoutPicture, CancellationToken ct)
+    public async Task<Dictionary<int, AdminPrintImageDto>> PrivatePicturesAsync(IReadOnlyList<int> withoutPicture, CancellationToken ct)
     {
-        if (withoutPicture.Count == 0) return [];
-        var files = await db.SubmissionFiles.AsNoTracking()
-            .Where(f => withoutPicture.Contains(f.SubmissionId) && f.Field != null && !f.Field.IsPublicAfterResults && !f.HiddenFromPublic)
-            // A work with a public file has another reason (its safe copy is not ready, or failed).
-            .Where(f => !f.Submission.Files.Any(x => x.Field != null && x.Field.IsPublicAfterResults && !x.HiddenFromPublic))
+        var pictures = new Dictionary<int, AdminPrintImageDto>();
+        if (withoutPicture.Count == 0) return pictures;
+        var files = await PrivateFiles(withoutPicture)
+            .Select(f => new
+            {
+                f.SubmissionId,
+                File = new PrintFile(
+                    new ImageCandidate(f.Id, f.ContentType, f.SortOrder, f.PublicAssetStatus, f.ThumbnailStatus,
+                        f.PublicAssetWidth, f.PublicAssetHeight, f.PreviewPage),
+                    f.StoragePath),
+            })
+            .ToListAsync(ct);
+        foreach (var work in files.GroupBy(f => f.SubmissionId, f => f.File))
+        {
+            var counts = await SubmissionImages.PdfPageCountsAsync(work.Select(f => (f.Candidate, f.StoragePath)), pages, ct);
+            if (SubmissionImages.Pick(null, work.Select(f => f.Candidate), counts) is { } image) pictures[work.Key] = image;
+        }
+        return pictures;
+    }
+
+    /// <summary>
+    /// Which file fields of these works — ones without a public picture — are not marked public, per competition, so the
+    /// page can name the setting.
+    /// </summary>
+    public async Task<List<AdminPrintPrivateFilesDto>> PrivateFilesAsync(IReadOnlyList<int> works, CancellationToken ct)
+    {
+        if (works.Count == 0) return [];
+        var files = await PrivateFiles(works)
             .Select(f => new
             {
                 f.SubmissionId, FieldId = f.Field!.Id, f.Field.Label, f.Field.SortOrder,
@@ -123,6 +148,12 @@ public sealed class PrintItems(MeydanDbContext db, DocumentPages pages)
                 g.Select(f => f.SubmissionId).Distinct().Count()))
             .ToList();
     }
+
+    /// <summary>These works' files in fields not marked public: none an admin hid, none of a work with a public file.</summary>
+    private IQueryable<SubmissionFile> PrivateFiles(IReadOnlyList<int> works) =>
+        db.SubmissionFiles.AsNoTracking()
+            .Where(f => works.Contains(f.SubmissionId) && f.Field != null && !f.Field.IsPublicAfterResults && !f.HiddenFromPublic)
+            .Where(f => !f.Submission.Files.Any(x => x.Field != null && x.Field.IsPublicAfterResults && !x.HiddenFromPublic));
 
     /// <summary>
     /// The work's whole material in the gallery's reading order — the chosen picture, the other pictures, then each
