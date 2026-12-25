@@ -634,11 +634,14 @@ export interface AdminPrint {
   limit: number
   authorIncluded: boolean
   items: AdminPrintItem[]
-  /** Works without a picture whose files are in fields the form does not mark public, per competition. */
+  /**
+   * Works whose files are only in fields the form does not mark public, per competition: this print shows their main
+   * picture, the finalists' package leaves it out.
+   */
   privateFiles?: AdminPrintPrivateFiles[]
 }
 
-/** Why works of a competition print without a picture: the labels of their private file fields, and how many works. */
+/** The labels of a competition's private file fields, and how many printed works have their files only there. */
 export interface AdminPrintPrivateFiles {
   competitionId: number
   competition: string

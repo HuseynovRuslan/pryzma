@@ -93,9 +93,17 @@ public sealed class AdminSubmissionsController(
         var competitionTitle = competitionIds.Count == 1
             ? await db.Competitions.AsNoTracking().Where(c => c.Id == competitionIds[0]).Select(c => c.Title).FirstAsync(ct)
             : null;
-        var withoutPicture = items.Where(i => i.Image is null).Select(i => i.Id).ToList();
+        // The admin's own print shows every work's main picture, from a field that is not public too; the jury's
+        // package keeps to the public material and only says why a picture is missing.
+        var fromPrivateField = items.Where(i => i.Image is null).Select(i => i.Id).ToList();
+        if (!finalists)
+        {
+            var pictures = await printItems.PrivatePicturesAsync(fromPrivateField, ct);
+            items = [.. items.Select(i => pictures.TryGetValue(i.Id, out var image) ? i with { Image = image } : i)];
+            fromPrivateField = [.. pictures.Keys];
+        }
         return new AdminPrintDto(competitionTitle, total, PrintLimit, includeAuthor, items,
-            await printItems.PrivateFilesAsync(withoutPicture, ct));
+            await printItems.PrivateFilesAsync(fromPrivateField, ct));
     }
 
     [HttpGet("{id:int}")]

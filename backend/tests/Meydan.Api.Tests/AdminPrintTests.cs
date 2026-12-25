@@ -231,7 +231,7 @@ public sealed class AdminPrintTests : IDisposable
     }
 
     [Fact]
-    public async Task Only_public_material_is_printed_and_only_works_that_can_still_win()
+    public async Task Private_answers_stay_off_paper_and_only_works_that_can_still_win_are_printed()
     {
         var shown = await SubmitAsync("balaxani", "Göstərilən iş", "Açıq konsept", "Səbinə", "Rzayeva");
         var rejected = await SubmitAsync("ramana", "Rədd olunan iş", "Rədd konsepti", "Kamran", "Babayev");
@@ -240,12 +240,19 @@ public sealed class AdminPrintTests : IDisposable
         var competition = await ChevronIdAsync(admin);
         await Json(await admin.PutAsJsonAsync($"/api/admin/submissions/{rejected.Id}/status", new { status = "Rejected" }));
 
-        // Private fields stay private on paper too: no concept, no picture.
+        // A private answer stays private on paper too. The main picture is there — the admin's own document shows what
+        // the admin list shows — but nothing else of the private field: no material for the appendix.
+        await WaitForDerivativesAsync(shown.Id);
         var privatePrint = await Json(await PrintAsync(admin, $"?competitionId={competition}"));
         var before = Item(privatePrint, shown.Reference);
         Assert.Equal(JsonValueKind.Null, before.GetProperty("concept").ValueKind);
-        Assert.Equal(JsonValueKind.Null, before.GetProperty("image").ValueKind);
-        // The page is told why there is no picture: the competition, its private file field, how many printed works.
+        var privateFile = before.GetProperty("image").GetProperty("fileId").GetInt32();
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/admin/submissions/{shown.Id}/files/{privateFile}/public")).StatusCode);
+        Assert.Empty(before.GetProperty("material").EnumerateArray());
+        // The work's page for the viewer is not changed by it.
+        var viewer = await Json(await admin.GetAsync($"/api/admin/submissions/{shown.Id}/material"));
+        Assert.Equal(JsonValueKind.Null, viewer.GetProperty("image").ValueKind);
+        // The page is told where the picture is from: the competition, its private file field, how many printed works.
         var reason = Assert.Single(privatePrint.GetProperty("privateFiles").EnumerateArray());
         Assert.Equal(competition, reason.GetProperty("competitionId").GetInt32());
         Assert.Equal("Fayllar", Assert.Single(reason.GetProperty("fields").EnumerateArray()).GetString());
